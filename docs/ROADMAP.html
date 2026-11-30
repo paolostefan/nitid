@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-cbe5264b.js";
+            window.path_to_searchindex_js = "searchindex-c7b2a410.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -293,6 +293,42 @@ RAII.</li>
 <p><strong>Explicitly deferred out of v0.2:</strong> full RAII, borrow checker, rich <code>Result</code> ergonomics (can use error codes),
 generics/traits, package manager, auto-bindgen.</p>
 <hr>
+<h3 id="adoption-track--v02x"><a class="header" href="#adoption-track--v02x">Adoption track — v0.2.x</a></h3>
+<p>Goal: someone who has never seen Nitid can evaluate it without cloning the repo, and a contributor can trust the
+build without running it locally. Runs alongside v0.2 and lands before v0.3. Adds no language features.</p>
+<p>Decisions:</p>
+<ul>
+<li><strong>Playground v1</strong> is the real transpiler compiled to WebAssembly: editable, single file, no imports, no execution.</li>
+<li><strong>License</strong> is MIT.</li>
+<li><strong>CI</strong> is GitHub Actions, in-tree. This supersedes the earlier “no CI config in-tree” convention.</li>
+</ul>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Phase</th><th>Deliverable</th><th>Done when</th></tr>
+</thead>
+<tbody>
+<tr><td>A</td><td>Repo hygiene: <code>LICENSE</code> (MIT), <code>Cargo.toml</code> metadata (<code>license</code>, <code>repository</code>, <code>description</code>, <code>readme</code>, <code>keywords</code>, <code>categories</code>, <code>rust-version</code>), <code>CHANGELOG.md</code>, <code>CONTRIBUTING.md</code>, updated CI convention in <code>AGENTS.md</code></td><td><code>cargo publish --dry-run</code> passes; <code>cargo install --path .</code> gives a working <code>nitid</code></td></tr>
+<tr><td>B</td><td>Diagnostics: human wording for types (no <code>TyPtr(U8, true)</code>), source line + caret + <code>hint:</code> in the CLI renderer, <code>nitid check &lt;file&gt; [--json]</code></td><td>errors suite green; JSON spans consumable without scraping; no <code>Debug</code> formatting in user output</td></tr>
+<tr><td>C</td><td>In-memory entry point: <code>pub fn compile_source(path, content)</code> in <code>lib.rs</code>, rejects <code>import</code> with a clear diagnostic, never touches the filesystem</td><td><code>hello.nt</code> through <code>compile_source</code> emits the same C as <code>compile</code>; import case covered by a test</td></tr>
+<tr><td>D</td><td><code>wasm/</code> crate: <code>wasm-bindgen</code> + <code>serde_json</code>, <code>transpile(src) -&gt; String</code> returning <code>{ c_files, diagnostics }</code></td><td><code>wasm-pack build</code> artifact under 500 KB; built in CI</td></tr>
+<tr><td>E</td><td><code>playground/</code>: Vite + CodeMirror 6, split view (Nitid / generated C + <code>CMakeLists.txt</code>), example dropdown from <code>samples/</code>, diagnostics strip, share link via compressed URL fragment; published under <code>docs/playground/</code></td><td>works on a phone viewport; playground keyword list guarded against the lexer tables like the TextMate grammar</td></tr>
+<tr><td>F</td><td>CI: four jobs — <code>cargo test --no-fail-fast</code> + build, CMake runtime tests, wasm build, docs + playground deploy to GitHub Pages</td><td>a failing suite blocks merge; Pages deploy needs no secrets</td></tr>
+<tr><td>G</td><td>Showcase: <code>examples/</code> gallery separate from the <code>samples/</code> test corpus, README top with install line, playground link, sample, fire GIF and GL screenshot, CI and crates.io badges</td><td>README alone is enough to try Nitid end to end</td></tr>
+</tbody>
+</table>
+</div>
+<p>Order: A, B, C, D, E, F, G. B and C are independent; E depends on D. Phase A and B come first because the playground
+must not show Rust <code>Debug</code> output to strangers.</p>
+<p>Risks and constraints:</p>
+<ul>
+<li>Phase B changes message strings that <code>samples/errors/*.nt</code> assert; update those headers in the same change and run
+<code>cargo test --test errors</code> after each edit.</li>
+<li>Phase D converts the crate to a Cargo workspace; verify every command listed in <code>AGENTS.md</code> still works.</li>
+<li><code>docs/</code> is committed output, so the Pages deploy carries a ~300 KB wasm binary in git.</li>
+<li>Pin the toolchain in the wasm CI job; edition 2024 needs Rust 1.85 or newer.</li>
+</ul>
+<hr>
 <h3 id="v030--memory-safety"><a class="header" href="#v030--memory-safety">v0.3.0 — Memory safety</a></h3>
 <div class="table-wrapper">
 <table>
@@ -356,7 +392,7 @@ thread becomes expressible.)</p>
 <tr><td>v0.6.1</td><td>Package manager</td><td><code>nitid pkg</code>, versioned deps, registry later.</td></tr>
 <tr><td>v0.6.2</td><td>Real build system</td><td>Replace ad-hoc link flags; multi-package projects.</td></tr>
 <tr><td>v0.6.3</td><td>C bindgen / <code>@cImport</code>-style</td><td>Generate bindings from headers; SDL3/Vulkan/etc. become cheap.</td></tr>
-<tr><td>v0.6.4</td><td>Formatter, docs, LSP</td><td><code>nitid fmt</code>, <code>nitid doc</code>, editor support.</td></tr>
+<tr><td>v0.6.4</td><td>Formatter and docs</td><td><code>nitid fmt</code>, <code>nitid doc</code>. The LSP was pulled forward into the adoption track.</td></tr>
 <tr><td>v0.6.5</td><td>Optional backends</td><td>Raylib/sokol as alternative “batteries” packages—not core requirements.</td></tr>
 </tbody>
 </table>
@@ -378,9 +414,9 @@ thread becomes expressible.)</p>
 </tbody>
 </table>
 </div>
-<p>Install in IntelliJ via <code>Settings | Editor | TextMate Bundles</code> — no plugin needed. The remaining
-IDE work — <code>nitid check --format json</code>, <code>nitid-ls</code>, the thin JetBrains LSP plugin, navigation and completion — is
-tracked step by step in <a href="IDE-integration.html">IDE integration</a>.</p>
+<p>Install in IntelliJ via <code>Settings | Editor | TextMate Bundles</code> — no plugin needed. Machine-readable diagnostics
+(<code>nitid check --json</code>, phase B of the adoption track) and the <code>nitid-ls</code> MVP are pulled forward. Navigation and
+completion stay here; the full step list is in <a href="IDE-integration.html">IDE integration</a>.</p>
 <hr>
 <h3 id="v070--nice-to-have"><a class="header" href="#v070--nice-to-have">v0.7.0 — Nice to have</a></h3>
 <div class="table-wrapper">
@@ -433,6 +469,7 @@ land.</li>
 <li>Qt-style UI frameworks</li>
 <li>Package registry before three solid in-tree graphics demos</li>
 <li>Hiding C interop behind a black box</li>
+<li>Running generated C inside the browser playground; it transpiles, it does not execute</li>
 </ul>
 
                     </main>

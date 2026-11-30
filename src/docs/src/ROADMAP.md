@@ -103,6 +103,40 @@ generics/traits, package manager, auto-bindgen.
 
 ---
 
+### Adoption track — v0.2.x
+
+Goal: someone who has never seen Nitid can evaluate it without cloning the repo, and a contributor can trust the
+build without running it locally. Runs alongside v0.2 and lands before v0.3. Adds no language features.
+
+Decisions:
+
+- **Playground v1** is the real transpiler compiled to WebAssembly: editable, single file, no imports, no execution.
+- **License** is MIT.
+- **CI** is GitHub Actions, in-tree. This supersedes the earlier "no CI config in-tree" convention.
+
+| Phase | Deliverable | Done when |
+|-------|-------------|-----------|
+| A | Repo hygiene: `LICENSE` (MIT), `Cargo.toml` metadata (`license`, `repository`, `description`, `readme`, `keywords`, `categories`, `rust-version`), `CHANGELOG.md`, `CONTRIBUTING.md`, updated CI convention in `AGENTS.md` | `cargo publish --dry-run` passes; `cargo install --path .` gives a working `nitid` |
+| B | Diagnostics: human wording for types (no `TyPtr(U8, true)`), source line + caret + `hint:` in the CLI renderer, `nitid check <file> [--json]` | errors suite green; JSON spans consumable without scraping; no `Debug` formatting in user output |
+| C | In-memory entry point: `pub fn compile_source(path, content)` in `lib.rs`, rejects `import` with a clear diagnostic, never touches the filesystem | `hello.nt` through `compile_source` emits the same C as `compile`; import case covered by a test |
+| D | `wasm/` crate: `wasm-bindgen` + `serde_json`, `transpile(src) -> String` returning `{ c_files, diagnostics }` | `wasm-pack build` artifact under 500 KB; built in CI |
+| E | `playground/`: Vite + CodeMirror 6, split view (Nitid / generated C + `CMakeLists.txt`), example dropdown from `samples/`, diagnostics strip, share link via compressed URL fragment; published under `docs/playground/` | works on a phone viewport; playground keyword list guarded against the lexer tables like the TextMate grammar |
+| F | CI: four jobs — `cargo test --no-fail-fast` + build, CMake runtime tests, wasm build, docs + playground deploy to GitHub Pages | a failing suite blocks merge; Pages deploy needs no secrets |
+| G | Showcase: `examples/` gallery separate from the `samples/` test corpus, README top with install line, playground link, sample, fire GIF and GL screenshot, CI and crates.io badges | README alone is enough to try Nitid end to end |
+
+Order: A, B, C, D, E, F, G. B and C are independent; E depends on D. Phase A and B come first because the playground
+must not show Rust `Debug` output to strangers.
+
+Risks and constraints:
+
+- Phase B changes message strings that `samples/errors/*.nt` assert; update those headers in the same change and run
+  `cargo test --test errors` after each edit.
+- Phase D converts the crate to a Cargo workspace; verify every command listed in `AGENTS.md` still works.
+- `docs/` is committed output, so the Pages deploy carries a ~300 KB wasm binary in git.
+- Pin the toolchain in the wasm CI job; edition 2024 needs Rust 1.85 or newer.
+
+---
+
 ### v0.3.0 — Memory safety
 
 | #      | Feature                  | What’s involved                                                                                                     |
@@ -153,7 +187,7 @@ thread becomes expressible.)
 | v0.6.1 | Package manager              | `nitid pkg`, versioned deps, registry later.                            |
 | v0.6.2 | Real build system            | Replace ad-hoc link flags; multi-package projects.                      |
 | v0.6.3 | C bindgen / `@cImport`-style | Generate bindings from headers; SDL3/Vulkan/etc. become cheap.          |
-| v0.6.4 | Formatter, docs, LSP         | `nitid fmt`, `nitid doc`, editor support.                               |
+| v0.6.4 | Formatter and docs           | `nitid fmt`, `nitid doc`. The LSP was pulled forward into the adoption track. |
 | v0.6.5 | Optional backends            | Raylib/sokol as alternative “batteries” packages—not core requirements. |
 
 ---
@@ -170,9 +204,9 @@ Syntax coloring for `.nt` already ships, and it does not need the compiler to be
 | Drift guard: lexer vocabulary vs. grammar + manifest         | `tests/grammar.rs` + `KEYWORD_TABLE`           |
 | Documented canonical extension                               | `specs/1.nitid-language-specs.md`              |
 
-Install in IntelliJ via `Settings | Editor | TextMate Bundles` — no plugin needed. The remaining
-IDE work — `nitid check --format json`, `nitid-ls`, the thin JetBrains LSP plugin, navigation and completion — is
-tracked step by step in [IDE integration](IDE-integration.md).
+Install in IntelliJ via `Settings | Editor | TextMate Bundles` — no plugin needed. Machine-readable diagnostics
+(`nitid check --json`, phase B of the adoption track) and the `nitid-ls` MVP are pulled forward. Navigation and
+completion stay here; the full step list is in [IDE integration](IDE-integration.md).
 
 ---
 
@@ -226,3 +260,4 @@ tracked step by step in [IDE integration](IDE-integration.md).
 - Qt-style UI frameworks
 - Package registry before three solid in-tree graphics demos
 - Hiding C interop behind a black box
+- Running generated C inside the browser playground; it transpiles, it does not execute

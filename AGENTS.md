@@ -206,5 +206,8 @@ Rules for authoring lessons:
 - Docs are English, no preprocessor-style directives in `.nt`.
 - Commit messages: emoji prefix plus terse subject — `✨ <feature>`, `📖 docs`, `🚚 rename`, `🎨 format`, or
   `Chore: <thing>`. Only commit when asked.
-- No secrets, no CI config in-tree: verification is `cargo test` (plus the CMake runtime suite) and nothing is
-  expected to run in CI.
+- **CI is GitHub Actions, in-tree** (planned at `.github/workflows/ci.yml`, phase F of the roadmap): it will run
+  `cargo test --no-fail-fast`, the CMake runtime suite, the `wasm/` build, and the Pages deploy of `docs/`. Run the same
+  commands locally before pushing. No secrets are stored in the workflow.
+- Distribution: MIT license; crates.io metadata lives in `Cargo.toml`. Publishing is a maintainer action, so do not
+  bump `version` without being asked.

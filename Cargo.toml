@@ -2,6 +2,17 @@
 name = "nitid"
 version = "0.2.5"
 edition = "2024"
+rust-version = "1.85"
+description = "A C-derived language that transpiles to readable C, with packages, UTF strings and no implicit casts"
+repository = "https://github.com/paolostefan/nitid"
+homepage = "https://paolostefan.github.io/nitid/"
+documentation = "https://paolostefan.github.io/nitid/api/nitid/"
+readme = "README.md"
+license = "MIT"
+keywords = ["language", "compiler", "transpiler", "c", "programming-language"]
+categories = ["compilers", "command-line-utilities"]
+# Generated or local-only trees that must not ship in the crate archive.
+exclude = ["docs/", "c_src/", "tmp/", ".idea/", ".vscode/"]
 
 [dependencies]
 clap = { version = "4", features = ["derive"] }
