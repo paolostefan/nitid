@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e7bf2169.js";
+            window.path_to_searchindex_js = "searchindex-345506b7.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -331,6 +331,24 @@ position only; there is no end position yet.</p>
 <pre><code class="language-bash">nitid check samples/hello.nt
 nitid check samples/errors/type-mismatch-decl.nt --json
 </code></pre>
+<h3 id="wasm-bindings"><a class="header" href="#wasm-bindings">WASM bindings</a></h3>
+<p>The browser playground runs the real compiler through <code>wasm/</code> (crate <code>nitid-wasm</code>):</p>
+<pre><code class="language-bash">npx wasm-pack build wasm --target web --release --out-dir pkg
+cargo test -p nitid-wasm
+</code></pre>
+<p><code>transpile(source)</code> calls <code>compile_source</code>, so it needs no filesystem and rejects <code>import</code>. It returns JSON with
+<code>c_files</code>, <code>cmake</code> and <code>diagnostics</code>. See <a href="https://github.com/paolostefan/nitid/blob/main/wasm/README.md"><code>wasm/README.md</code></a>.</p>
+<h3 id="playground"><a class="header" href="#playground">Playground</a></h3>
+<p>The browser playground in <code>playground/</code> uses those bindings: CodeMirror 6 on the left, generated C and
+<code>CMakeLists.txt</code> on the right, a diagnostics strip at the bottom.</p>
+<pre><code class="language-bash">cd playground
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # writes ../docs/playground, published with the book
+</code></pre>
+<p>The example dropdown is generated from the top-level <code>samples/*.nt</code> corpus. Share links carry the source in the URL
+fragment, compressed with <code>deflate-raw</code>; nothing is uploaded. <code>tests/playground.rs</code> guards the playground keyword
+and type lists against the lexer tables.</p>
 <hr>
 <h2 id="c-runtime-tests"><a class="header" href="#c-runtime-tests">C Runtime Tests</a></h2>
 <p>The <code>runtime/tests/</code> directory contains a lightweight C test suite for the runtime library types (<code>nitid_array</code>,

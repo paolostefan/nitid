@@ -6,7 +6,9 @@ Nitid is a language and its transpiler: a Rust crate that reads `.nt` sources, e
 
 ## Prerequisites
 
-- Rust 1.85 or newer (edition 2024).
+- Rust 1.88 or newer (edition 2024; let-chains landed in 1.88).
+- Node 22 and npm, for the browser playground.
+- Optional: `wasm-pack` 0.13.1, for the WASM bindings (the playground scripts fetch it through `npx`).
 - CMake, for the C runtime tests.
 - Optional: SDL3 and OpenGL development packages, only for the graphics samples.
 
@@ -38,7 +40,28 @@ cmake --build runtime/build
 ./runtime/build/tests/nitid_runtime_tests
 ```
 
+The WASM bindings and the playground have their own suites:
+
+```bash
+cargo test -p nitid-wasm
+cd playground && npm ci && npm run build   # writes docs/playground
+```
+
 CI runs exactly these commands. A change is not ready while any of them is red.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs four jobs on every pull request and on `main`:
+
+| Job | What it does |
+|-----|--------------|
+| `Rust 1.88` / `Rust stable` | `cargo build --all-targets`, `cargo test --no-fail-fast`; stable also runs `cargo publish --dry-run` |
+| `C runtime` | configures `runtime/` with `BUILD_TESTS=ON`, builds and runs the C suite |
+| `WASM bindings` | `cargo test -p nitid-wasm`, `wasm-pack build`, and a 500 KiB size gate on the `.wasm` |
+| `Docs and playground` | `mdbook build -d docs`, then `npm run build --prefix playground`; deploys `docs/` to Pages on `main` |
+
+Publishing the site needs one repository setting: **Settings → Pages → Source: GitHub Actions**. The workflow uses the
+OIDC token GitHub provides, so no secrets are stored.
 
 ## Tests are the sample corpus
 

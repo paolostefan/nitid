@@ -1,73 +1,161 @@
-# Nitid - a C language evolution for the 21st century
+# Nitid
 
-This project aims at simplifying the C programming language, by using concepts that have become common in other
-languages, as:
+[![CI](https://github.com/paolostefan/nitid/actions/workflows/ci.yml/badge.svg)](https://github.com/paolostefan/nitid/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/nitid.svg)](https://crates.io/crates/nitid)
+[![docs](https://img.shields.io/badge/docs-mdBook-blue)](https://paolostefan.github.io/nitid/)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-* packages/modules, as opposed to `#include`s;
-* meaningful scoping of functions/vars;
-* consistent and scoped memory management (as opposed to manual `malloc()/free()`);
-* standard base types: 8,16,32,64,128-bit integers, 32 and 64-bit floats, strings;
-* safe string management;
-* standard UTF support for strings out-of-the-box;
-* no implicit typecasts allowed;
-* don't allow uninitialized variables;
-* protection against improper use of pointers (null/invalid pointers are automatically destroyed);
-* protection against buffer overflows (automatic bounds checking and deallocation);
-* prevent race conditions by default;
-* leveraging multithreading in a simple way;
-* multiple function return values.
+**Nitid is a C-derived language that transpiles to readable C.** It keeps C's performance model and FFI story, and
+adds packages, UTF strings, arrays with bounds information, structs with methods, and strict rules against implicit
+casts and uninitialized variables.
 
-All this doesn't mean rejecting the C language: _au contraire_, Nitid **transpiles** the sources to valid C source
-files. These can in turn be compiled by any C compiler.
+[Try it in the browser](https://paolostefan.github.io/nitid/playground/) ·
+[Documentation](https://paolostefan.github.io/nitid/) ·
+[Examples](examples/) ·
+[Roadmap](https://paolostefan.github.io/nitid/ROADMAP.html)
 
-## Comprehensive documentation
+![The Nitid fire demo, rendered with SDL3](assets/fire.gif)
 
-The full docs, including language specs, can be found [here](https://paolostefan.github.io/nitid/).
-
-### Building documentation
-
-The project includes a documentation site built with **mdBook** + **cargo doc**:
+## Install
 
 ```bash
-make        # builds everything (Rust API docs + language book)
-make serve  # serves locally at http://localhost:8000
-make open   # builds and opens in browser
-make clean  # removes generated docs
+cargo install nitid
 ```
 
-The Makefile orchestrates `cargo doc --no-deps` and `mdbook build docs/`, then merges the Rust API reference under
-`docs/api/`.
+From a checkout:
+
+```bash
+git clone https://github.com/paolostefan/nitid
+cd nitid
+cargo install --path .
+```
+
+Then:
+
+```bash
+nitid hello.nt          # transpile to c_src/hello.c + CMakeLists.txt
+nitid check hello.nt    # type-check only, no C emitted
+nitid hello.nt --run    # transpile, build with CMake, run
+```
+
+Rust 1.88 or newer is needed to build the transpiler. `--run` additionally needs CMake and a C compiler.
+
+## Hello, Nitid
+
+```nitid
+println("Hello, world!");
+```
+
+Top-level statements are wrapped in an implicit `main`, so a one-line file is a complete program. The generated C is
+plain and short:
+
+```c
+int main(void) {
+    printf("Hello, world!\n");
+    return 0;
+}
+```
+
+A fuller example:
+
+```nitid
+struct Circle {
+  color: string;
+  radius: f32;
+};
+
+impl Circle {
+  fn area() -> f32 {
+    return 3.14159 * self.radius * self.radius;
+  }
+}
+
+c := Circle{ color: "red", radius: 1.5 };
+println(c.color);
+printf("area: %f\n", c.area());
+```
+
+## What Nitid gives you
+
+- **Packages and imports** — `package main;` and `import gfx as g;` instead of `#include`.
+- **A real type system** — fixed-width integers (`i8`–`i128`, `u8`–`u128`), `f32`/`f64`, `bool`, UTF-8/16/32 strings.
+- **No implicit casts, no uninitialized variables** — both are compile errors, with a hint.
+- **UTF-8 strings by default** — concatenation, comparison, code-point indexing, `string16`/`string32` for the rest.
+- **Arrays that know their size** — fixed and dynamic, negative indexing, bounds-checked runtime helpers.
+- **Structs, enums, methods** — `impl`, `self`, C-ABI field order, `packed` and `align(N)`.
+- **Explicit pointers** — `T *`, `mut T *`; dereference and FFI live behind `unsafe`.
+- **Multiple return values** — `a, b := f()`.
+- **C interop** — `extern "C"` declarations and `link_lib`, used by the SDL3 and OpenGL examples.
+
+These are goals, not finished guarantees: memory management and race-condition prevention are still on the roadmap.
+See the [roadmap](https://paolostefan.github.io/nitid/ROADMAP.html) for what is done and what is planned.
+
+## Examples
+
+| File | What it shows |
+|------|---------------|
+| [`examples/hello.nt`](examples/hello.nt) | top-level `main`, loops, `printf` |
+| [`examples/fire.nt`](examples/fire.nt) | CPU framebuffer, LCG noise, SDL3 streaming texture |
+| [`examples/gl_triangle.nt`](examples/gl_triangle.nt) | OpenGL 2.1, GLSL shaders from Nitid strings, glad shim |
+
+```bash
+cargo run -- examples/fire.nt --run          # SDL3 needed
+cargo run -- examples/gl_triangle.nt --run   # SDL3 + OpenGL needed
+```
+
+![Gradient triangle rendered with OpenGL](assets/gl-triangle.png)
+
+## Playground
+
+The [browser playground](https://paolostefan.github.io/nitid/playground/) runs the real compiler compiled to
+WebAssembly: edit Nitid on the left, read the generated C and `CMakeLists.txt` on the right. It transpiles only — it
+does not execute the C. Build it locally with:
+
+```bash
+cd playground
+npm install
+npm run dev
+```
+
+## Documentation
+
+The language book and the Rust API reference are published at
+[paolostefan.github.io/nitid](https://paolostefan.github.io/nitid/). To build them locally:
+
+```bash
+make        # Rust API docs + language book
+make book   # language book only (fast, for prose edits)
+make serve  # serve the site at http://localhost:8000
+```
+
+`AGENTS.md` documents the internals: pipeline invariants, file map, and how to add a language feature.
 
 ## Editor support
 
-Nitid source files use the **`.nt`** extension.
+Nitid source files use the `.nt` extension. Syntax highlighting (coloring only, no analysis) ships in
+[`editors/`](editors/README.md):
 
-Syntax highlighting (coloring only — no analysis) is bundled in [`editors/`](editors/README.md):
-
-- **IntelliJ IDEA / CLION / RustRover / WebStorm:** `Settings | Editor | TextMate Bundles` → `+` → pick
-  `editors/nitid-syntax`. No plugin required.
+- **IntelliJ IDEA / CLion / RustRover / WebStorm:** `Settings | Editor | TextMate Bundles` → `+` → pick
+  `editors/nitid-syntax`.
 - **VS Code:** `Ctrl+Shift+P` → **Extensions: Install from Location…** → pick `editors/nitid-syntax`.
 
-The TextMate grammar is a view of the lexer's vocabulary, and `tests/grammar.rs` fails the build if the two drift
-apart. Real editor features (diagnostics, goto definition, completion) arrive later with the language server — see
+The TextMate grammar mirrors the lexer's vocabulary; `tests/grammar.rs` fails the build when they drift apart.
+Diagnostics, goto definition and completion arrive with the language server — see
 [IDE integration](src/docs/src/IDE-integration.md).
 
 ## Testing
 
-Test infrastructure lives under `tests/`. The compilation pipeline is exposed as a library (`src/lib.rs`) so tests can
-call it directly — no shelling out.
-
-### Running
+The compiler is a library, so tests call the pipeline directly instead of shelling out.
 
 ```bash
-cargo test                    # all tests
-cargo test all_valid_samples  # valid .nt samples
-cargo test all_error_samples  # error samples
+cargo test --no-fail-fast     # every Rust suite
+cargo test -p nitid-wasm      # WASM binding tests
+cargo test --test valid       # every samples/*.nt compiles
+cargo test --test errors      # every samples/errors/*.nt fails as documented
+cargo test --test examples    # every examples/*.nt compiles
 ```
 
-### Runtime C tests
-
-The C runtime library (`runtime/`) has its own test suite covering `nitid_array` and `nitid_string`.
+The C runtime has its own suite:
 
 ```bash
 cmake -S runtime -B runtime/build -DBUILD_TESTS=ON
@@ -75,147 +163,9 @@ cmake --build runtime/build
 ./runtime/build/tests/nitid_runtime_tests
 ```
 
-### Test categories
+CI runs all of the above, builds the wasm package and deploys the docs. See
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-| Test file         | What it does                                                                                                                            |
-|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| `tests/valid.rs`  | Compiles every`.nt` in `samples/` (e.g. `hello.nt`, `functions.nt`). Asserts the full pipeline (lex → parse → sema → codegen) succeeds. |
-| `tests/errors.rs` | Compiles every`.nt` in `samples/errors/` and verifies the error message matches the embedded expectation.                               |
-| `tests/grammar.rs` | Guards `editors/`: the TextMate grammar stays valid JSON and keeps highlighting every keyword/type in the lexer's `KEYWORD_TABLE` / `TYPES`. |
+## License
 
-### Adding a new valid sample
-
-Drop a `.nt` file in `samples/`. The batch test picks it up automatically.
-
-### Adding a new error sample
-
-Create a `.nt` file in `samples/errors/` with a comment header declaring what error to expect:
-
-```nitid
-// expect-contains: Type mismatch in arithmetic
-// error raised in src/sema.rs:179
-// Both operands of +, -, *, /, % must have the same type
-
-x := 5 + "hello";
-```
-
-Two expectation keywords are supported:
-
-- `// expect: <exact message>` — error must match exactly (used when the error message is deterministic and
-  path-independent)
-- `// expect-contains: <substring>` — error must contain the given substring (used when the message includes a file
-  path, line number, or other variable text)
-
-The batch runner parses the first matching line in the file header.
-
-## Examples
-
-### 1. Hello world
-
-The most annoying code example ever follows.
-
-```nitid
-println("Hello, world!");
-```
-
-This will transpile to the following C code:
-
-```c++
-#include <stdio.h>  
-   
-int main(int argc, char **argv){  
-    printf("Hello, world!\n");
-    return 0;
-}  
-```
-
----
-
-ℹ️ **Note on unwrapped/dangling code**
-
-When the code in a sourcefile is dangling, that is, not wrapped in `fn functionName() {...}`, the transpiler
-automatically creates a `main` function and assigns all the dangling code to it.
-
-For safety, a return value of zero is added: this avoids unwanted scenarios, e.g.
-`main()` returns an undefined value like `-1234` and a script checks if the executable errored by testing its retval
-against 0.
-
-If dangling code is found in _more than one source file_, a **transpiler error** is raised.
-
----
-
-### 2. Multiple return values
-
-In general, multiple return values are handled by pre-allocating them in the caller function and passing their addresses
-to the function, as follows:
-
-```rust
-package add; // This will be the executable name  
-
-fn myFunc(int a) -> (int, int) {
-  return a;, a * 2;
-}
-
-fn main() {
-  a, b: = myFunc(14);
-  print("a=%d, b=%d", a, b);
-}  
-```
-
-```c++
-#include <stdio.h>  
-   
-/**  
- * Results' pointers are passed as arguments.  
- */  
-void myFunc(int a, int *res0, int *res1) {  
-    *res0 = a;  
-    *res1 = a*2;  
-}  
-   
-fn main() {  
-   int a,b;  
-   
-   myFunc(14, &a, &b);  
-   printf("a=%d, b=%d\n", a, b);  
-}  
-```
-
----
-
-## Features implemented
-
-| Feature                  | Notes                                                      |
-|--------------------------|------------------------------------------------------------|
-| Lexer & Parser           | Recursive-descent parser, precedence climbing              |
-| AST definitions          | Full expression/statement AST                              |
-| Semantic analysis        | Variable scoping, return-count checks, basic type checking |
-| C codegen                | Full C output with CMake support                           |
-| Multiple return values   | Desugared to output pointer params in C                    |
-| `println` / `printf`     | Mapped to C `printf`                                       |
-| String runtime           | Full UTF support                                           |
-| `if` / `while`           | Full support                                               |
-| Comments (`//`, `/* */`) |                                                            |
-| Hex literals             |                                                            |
-| Package declarations     | Declared name drives C symbol mangling and the CMake project name |
-| `import` syntax          | Resolved by `load_imports`; a package is a directory of `.nt` files |
-
-## Features missing / incomplete
-
-The following README goals are **not yet implemented** or only partially implemented:
-
-| Feature                                                     | Status     | What's missing                                                                                                                                           |
-|-------------------------------------------------------------|------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Memory management**                                       | ❌ Missing | No RAII, no garbage collector, no scoped allocation. Falls back to manual `malloc`/`free` via C.                                                         |
-| **Uninitialised variable enforcement**                      | ✅ Done    | A variable that reaches scope exit unassigned is rejected (`Variable 'x' must be initialized`); declare-then-assign is legal.                           |
-| **No implicit type casts**                                  | ⚠️ Partial | Type mismatch is checked for binary ops, but numeric types are compared with `==` without range checking. `:=` inference allows silent numeric widening. |
-| **Null/invalid pointer protection**                         | ❌ Missing | No concept of safe pointers in the language; raw C pointers are emitted.                                                                                 |
-| **Buffer overflow protection**                              | ❌ Missing | No bounds checking on arrays or strings. The `nitid_string` runtime does not perform bounds checks.                                                      |
-| **Race-condition prevention**                               | ❌ Missing | No concurrency model, no borrow checker, no data-race detection.                                                                                         |
-| **Multithreading**                                          | ❌ Missing | No thread spawning, no channel, no sync primitives in the language.                                                                                      |
-| **UTF support**                                             | ❌ Missing | The type system has `String16`/`String32` but no runtime implementation. The string runtime is ASCII-only.                                               |
-| **Full type set (I256, U256, F8, F16, String16, String32)** | ❌ Missing | Types exist in the type system but have no C mapping or runtime. Using them produces broken C code.                                                      |
-| **Arrays / slices**                                         | ❌ Missing | No slice types in the language.                                                                                                                          |
-| **Standard library**                                        | ❌ Missing | Only `println` and `printf` are built in. No math, collection, or I/O APIs.                                                                              |
-| **Source spans in error messages**                          | ⚠️ Partial | Many AST nodes use dummy spans (`Span::new("", 0, 0)`). Error locations are often missing or wrong.                                                      |
-| **Codegen for multi-return in expression context**          | ⚠️ Partial | Multi-return calls work in `a, b := foo()` but not when used as sub-expressions.                                                                         |
+MIT. See [LICENSE](LICENSE).

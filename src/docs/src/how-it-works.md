@@ -196,6 +196,34 @@ nitid check samples/hello.nt
 nitid check samples/errors/type-mismatch-decl.nt --json
 ```
 
+### WASM bindings
+
+The browser playground runs the real compiler through `wasm/` (crate `nitid-wasm`):
+
+```bash
+npx wasm-pack build wasm --target web --release --out-dir pkg
+cargo test -p nitid-wasm
+```
+
+`transpile(source)` calls `compile_source`, so it needs no filesystem and rejects `import`. It returns JSON with
+`c_files`, `cmake` and `diagnostics`. See [`wasm/README.md`](https://github.com/paolostefan/nitid/blob/main/wasm/README.md).
+
+### Playground
+
+The browser playground in `playground/` uses those bindings: CodeMirror 6 on the left, generated C and
+`CMakeLists.txt` on the right, a diagnostics strip at the bottom.
+
+```bash
+cd playground
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # writes ../docs/playground, published with the book
+```
+
+The example dropdown is generated from the top-level `samples/*.nt` corpus. Share links carry the source in the URL
+fragment, compressed with `deflate-raw`; nothing is uploaded. `tests/playground.rs` guards the playground keyword
+and type lists against the lexer tables.
+
 ---
 
 ## C Runtime Tests

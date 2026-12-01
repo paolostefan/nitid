@@ -16,12 +16,20 @@ cargo run -- samples/hello.nt                # transpile -> c_src/
 cargo run -- samples/hello.nt --emit-c       # print generated C to stdout
 cargo run -- samples/hello.nt --run          # transpile, cmake build, execute
 cargo run -- samples/hello.nt --c-dir out    # custom output dir
+cargo run -- check samples/hello.nt          # type-check, no C emitted (--json for machines)
+
+cargo test -p nitid-wasm                     # native tests for the WASM bindings
+npx wasm-pack build wasm --target web --release --out-dir pkg   # browser playground bindings
+
+cd playground && npm install && npm run dev   # playground on :5173 (rebuilds wasm + examples)
+cd playground && npm run build                # writes docs/playground, published with the book
 
 cargo test                                   # all Rust tests
 cargo test --test valid                      # samples/*.nt must compile
 cargo test --test errors                     # samples/errors/*.nt must fail as documented
 cargo test --test packages                   # multi-file package/module behaviour
 cargo test --test grammar                    # lexer vocabulary vs. editor TextMate grammar
+cargo test --test examples                   # examples/*.nt gallery programs compile
 cargo test --no-fail-fast                    # run every suite even if one fails
 
 cmake -S runtime -B runtime/build -DBUILD_TESTS=ON && cmake --build runtime/build
@@ -51,11 +59,15 @@ because rustdoc renames its search-index chunks on every run.
 | `src/sema.rs` | Scopes, type inference (`infer_expr_type` + `InferCtx`), type checks, diagnostics. |
 | `src/codegen.rs` | AST → C. `generate`, `generate_c`, `emit_cmake`. |
 | `src/diagnostic.rs` | `Diagnostic { phase, span, message }` + `Phase` — **the** error currency. |
-| `src/lib.rs` | Public API: `compile()`, `parse_file`, `parse_package_dir`, `load_imports`, `PackageContext`. Import resolution, symbol merging, C name mangling. |
+| `src/lib.rs` | Public API: `compile()`, `compile_source()`, `parse_file`, `parse_package_dir`, `load_imports`, `PackageContext`. Import resolution, symbol merging, C name mangling. |
 | `src/main.rs` | clap CLI; orchestrates pipeline, copies `runtime/*.{c,h}` into the output dir, writes `CMakeLists.txt`, optional `--run`. |
 | `runtime/` | C runtime: `types.h`, `string.{c,h}`, `string16.*`, `string32.*`, `array.*`, plus `tests/`. |
 | `samples/` | `.nt` corpus = test input. `samples/errors/` = expected failures. `samples/package/` = module-system cases. |
-| `tests/` | `valid.rs`, `errors.rs`, `packages.rs`, `grammar.rs`, `common/mod.rs` helpers. |
+| `examples/` | Runnable gallery programs shown in the README (hello, fire, gl_triangle); compiled by `tests/examples.rs`. |
+| `assets/` | README images (fire GIF, GL screenshot); excluded from the crate archive. |
+| `tests/` | `valid.rs`, `errors.rs`, `packages.rs`, `grammar.rs`, `in_memory.rs`, `playground.rs`, `examples.rs`, `common/mod.rs` helpers. |
+| `wasm/` | `nitid-wasm` crate: `transpile(source) -> JSON` over `compile_source`, used by the playground. Workspace member. |
+| `playground/` | Vite + CodeMirror 6 playground. Output goes to `docs/playground/`; examples are generated from `samples/`. |
 | `editors/nitid-syntax/` | TextMate grammar (`source.nitid`) + `package.json` for JetBrains/VS Code. |
 | `src/docs/` | mdBook sources; `src/docs/src/SUMMARY.md` defines the page order. |
 
@@ -63,16 +75,19 @@ because rustdoc renames its search-index chunks on every run.
 
 `nitid::compile(path, content, c_src_dir) -> Result<(Program, Vec<CFile>, String), Diagnostic>` runs
 **lex → parse → import resolution → sema → codegen**. Tests call it directly; never shell out.
+`nitid::compile_source(path, content)` runs the same pipeline minus import resolution and never touches the filesystem;
+it rejects `import` with an import-phase diagnostic. That is the entry point for the WASM playground
+(`wasm/src/lib.rs`, crate `nitid-wasm`; it serializes to JSON for the browser).
 
 - **Errors are `Diagnostic`, never `String`.** Every phase returns `Diagnostic::new(Phase::…, Span, msg)`. The phase
   drives the `In <phase> phase` prefix. Tests match on `Diagnostic::message` only (not the `Display` form), so keep
   messages stable or update the sample headers.
 - **Codegen must not fail.** `lib.rs:451` does `generate(...).expect("codegen does not fail")`. Emit diagnostics from
   lex/parse/sema instead; keep codegen total.
-- **Keywords live in exactly one table.** Add a reserved word to `KEYWORD_TABLE` (`lexer.rs`) and to
-  `editors/nitid-syntax/syntaxes/nitid.tmLanguage.json`; `tests/grammar.rs` fails the build otherwise. Same for new
-  builtin types in `lexer::TYPES` (note: `lexer::TYPES` is narrower than `types::Type` — no `i256/u256/f8/f16`, they are
-  not lexable yet).
+- **Keywords live in exactly one table.** Add a reserved word to `KEYWORD_TABLE` (`lexer.rs`), to
+  `editors/nitid-syntax/syntaxes/nitid.tmLanguage.json` and to `playground/src/vocabulary.json`; `tests/grammar.rs`
+  and `tests/playground.rs` fail the build otherwise. Same for new builtin types in `lexer::TYPES` (note:
+  `lexer::TYPES` is narrower than `types::Type` — no `i256/u256/f8/f16`, they are not lexable yet).
 - **Module/import logic is in `lib.rs`, not `sema.rs`.** `resolve_package_dir` looks for a sibling then parent
   directory named after the package; `load_imports` does DFS with cycle detection; `build_package_context` /
   `merge_contexts` flatten a package into `PackageContext` (functions/structs/enums); imported C symbols are mangled
@@ -122,8 +137,10 @@ Nothing in `samples/` is hardcoded — the suites **discover** files by scanning
 - `samples/package/<version-feature>/main.nt` — multi-file cases; the directory name should match the roadmap item
   it covers (`v0.1.1-basic-import/`, …). Some package tests are inline in `tests/packages.rs` and need no sample.
 
-**No known pre-existing failures.** Every suite passes: valid (2 tests over all samples), 12 grammar, 25 package, 2
-error. If `cargo test` fails, assume you broke it.
+`examples/` is a second corpus with its own test (`tests/examples.rs`); it is the gallery, not test input.
+
+**No known pre-existing failures.** Every suite passes: valid, errors, packages, grammar, in_memory, playground,
+examples and the CLI unit tests. If `cargo test` fails, assume you broke it.
 
 ## Nitid language cheat sheet
 
@@ -208,8 +225,9 @@ Rules for authoring lessons:
 - Docs are English, no preprocessor-style directives in `.nt`.
 - Commit messages: emoji prefix plus terse subject — `✨ <feature>`, `📖 docs`, `🚚 rename`, `🎨 format`, or
   `Chore: <thing>`. Only commit when asked.
-- **CI is GitHub Actions, in-tree** (planned at `.github/workflows/ci.yml`, phase F of the roadmap): it will run
-  `cargo test --no-fail-fast`, the CMake runtime suite, the `wasm/` build, and the Pages deploy of `docs/`. Run the same
-  commands locally before pushing. No secrets are stored in the workflow.
+- **CI is GitHub Actions, in-tree**: `.github/workflows/ci.yml` runs four jobs — Rust (MSRV 1.88 + stable:
+  `cargo build --all-targets`, `cargo test --no-fail-fast`, `cargo publish --dry-run`), the CMake runtime suite,
+  the `wasm/` build with a 500 KiB size gate, and the Pages deploy of `docs/` plus `docs/playground/`. Run the same
+  commands locally before pushing. No secrets are stored in the workflow; Pages uses the OIDC token GitHub provides.
 - Distribution: MIT license; crates.io metadata lives in `Cargo.toml`. Publishing is a maintainer action, so do not
   bump `version` without being asked.

@@ -4,16 +4,36 @@ All notable changes to Nitid are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.6] - 2026-12-01
 
 ### Added
 
+- GitHub Actions CI: Rust 1.88 + stable test matrix, C runtime suite, WASM build with a 500 KiB size gate, and a
+  GitHub Pages deploy of the book and the playground.
 - `LICENSE` (MIT), crates.io metadata and this changelog.
 - `CONTRIBUTING.md`: build, test, style and pull-request rules.
 - Adoption-track roadmap: diagnostics, in-memory compilation, WASM playground, CI, showcase.
 - `nitid check <files>... [--json]`: type-check without emitting C, machine-readable diagnostics for editors.
+- `nitid::compile_source(path, content)`: filesystem-free pipeline for embedders; rejects `import` with a hint.
+- `nitid-wasm`: WebAssembly bindings (`transpile(source) -> JSON`) for the browser playground.
+- `playground/`: Vite + CodeMirror 6 split view over the real compiler, examples from `samples/`, a diagnostics
+  strip, and share links that carry the source in the URL fragment.
+- `examples/`: runnable gallery (hello, SDL3 fire, OpenGL triangle) with a test that keeps them compiling.
+- README rewritten around install, a hello sample, the playground and the gallery, with CI, crates.io, docs and
+  license badges.
 - Errors now print the offending source line, a caret and an actionable `hint:`. Type names in messages use Nitid
   syntax (`mut u8 *`, `fixed i32[3]`) instead of Rust `Debug` output.
+
+### Changed
+
+- MSRV is Rust 1.88 in both crates (let-chains are used in the parser and sema).
+
+### Fixed
+
+- Struct typedefs are emitted for the main package again. The codegen pass that fills `struct_defs` had been commented
+  out, so any program naming a struct produced C that did not compile.
+- C runtime tests include headers by their current `nitid/…` paths; the suite builds and passes again.
+- `glReadPixels` is available through the glad shim, so GL programs can capture the framebuffer.
 
 ## [0.2.5] - 2026-11-30
 

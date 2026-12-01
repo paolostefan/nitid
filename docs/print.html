@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-e7bf2169.js";
+            window.path_to_searchindex_js = "searchindex-345506b7.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -332,6 +332,24 @@ position only; there is no end position yet.</p>
 <pre><code class="language-bash">nitid check samples/hello.nt
 nitid check samples/errors/type-mismatch-decl.nt --json
 </code></pre>
+<h3 id="wasm-bindings"><a class="header" href="#wasm-bindings">WASM bindings</a></h3>
+<p>The browser playground runs the real compiler through <code>wasm/</code> (crate <code>nitid-wasm</code>):</p>
+<pre><code class="language-bash">npx wasm-pack build wasm --target web --release --out-dir pkg
+cargo test -p nitid-wasm
+</code></pre>
+<p><code>transpile(source)</code> calls <code>compile_source</code>, so it needs no filesystem and rejects <code>import</code>. It returns JSON with
+<code>c_files</code>, <code>cmake</code> and <code>diagnostics</code>. See <a href="https://github.com/paolostefan/nitid/blob/main/wasm/README.md"><code>wasm/README.md</code></a>.</p>
+<h3 id="playground"><a class="header" href="#playground">Playground</a></h3>
+<p>The browser playground in <code>playground/</code> uses those bindings: CodeMirror 6 on the left, generated C and
+<code>CMakeLists.txt</code> on the right, a diagnostics strip at the bottom.</p>
+<pre><code class="language-bash">cd playground
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # writes ../docs/playground, published with the book
+</code></pre>
+<p>The example dropdown is generated from the top-level <code>samples/*.nt</code> corpus. Share links carry the source in the URL
+fragment, compressed with <code>deflate-raw</code>; nothing is uploaded. <code>tests/playground.rs</code> guards the playground keyword
+and type lists against the lexer tables.</p>
 <hr>
 <h2 id="c-runtime-tests"><a class="header" href="#c-runtime-tests">C Runtime Tests</a></h2>
 <p>The <code>runtime/tests/</code> directory contains a lightweight C test suite for the runtime library types (<code>nitid_array</code>,
@@ -556,13 +574,29 @@ Package files use <code>package Foo;</code> declarations and <code>import Foo;</
 <p>Files are sorted by path and filtered by the <code>.nt</code> extension before batch compilation, so ordering is deterministic.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="nitid-implementation-roadmap"><a class="header" href="#nitid-implementation-roadmap">Nitid Implementation Roadmap</a></h1>
-<p><strong>Current state:</strong> ~4200 LOC Rust + ~140 LOC C runtime. Lexer/parser/sema/codegen support scalar types, if/while,
-multi-return, for loops (C-style + range-based), break/continue, postfix ++/–, source-span errors, no-implicit-cast
-enforcement, array types (fixed/dynamic), array literals, array indexing (incl. negative), range-based array traversal,
-structs with methods, enums (typed/untyped with overflow checking), and a <code>nitid_array</code> runtime with bounds-checked
-access.</p>
-<p><strong>North Star (intermediate):</strong> By the end of <strong>v0.2</strong>, write a small demo (plasma / fire / GL triangle + shaders) in
-roughly 100–150 lines—low-level and explicit, with minimal boilerplate—Amiga-era C energy, modern tooling.</p>
+<p><strong>Current release:</strong> <code>0.2.6</code> (2026-12-01). The compiler is ~8.7k lines of Rust (<code>src/</code>, plus the <code>nitid-wasm</code>
+bindings) and ~1.1k lines of C runtime (<code>runtime/nitid/</code>), plus the vendored glad loader under <code>runtime/3rd_party/</code>.</p>
+<p>What <code>0.2.6</code> ships:</p>
+<ul>
+<li>package system (<code>package</code>, <code>import Foo</code>, <code>import Foo as f</code>, aliases, C name mangling) and multi-file CMake builds;</li>
+<li>scalar types with mixed-width arithmetic, arrays (fixed/dynamic, literals, negative indexing, bounds-checked
+runtime), structs with methods (<code>packed</code>, <code>align(N)</code>, opaque), enums with compile-time overflow checks;</li>
+<li>UTF-8 strings plus <code>string16</code>/<code>string32</code>, concatenation, comparison and code-point indexing;</li>
+<li>multiple return values, grouped parameters, <code>for</code> loops (range and C-style), <code>break</code>/<code>continue</code>, <code>++</code>/<code>--</code>;</li>
+<li><code>extern "C"</code>, <code>link_lib</code>, raw pointers (<code>T *</code>, <code>mut T *</code>), <code>unsafe</code> for deref and FFI, function pointers as
+parameter and variable types;</li>
+<li>SDL3 software-framebuffer and OpenGL demos: <code>examples/fire.nt</code> (CPU fire into a streaming texture) and
+<code>examples/gl_triangle.nt</code> (vendored glad + GLSL from string literals);</li>
+<li><code>nitid check &lt;files&gt;... [--json]</code>, <code>nitid::compile_source</code>, the <code>nitid-wasm</code> crate and the browser playground;</li>
+<li>GitHub Actions CI: Rust 1.88 + stable, the C runtime suite, a 500 KiB WASM size gate, and the Pages deploy.</li>
+</ul>
+<p>Test corpus: 40 valid samples, 65 expected-error samples, 7 package entry points and 3 gallery examples. Every Rust
+suite passes, plus 83 C runtime cases.</p>
+<p>Release notes live in <code>CHANGELOG.md</code>. The playground is published at
+<a href="https://paolostefan.github.io/nitid/playground/">https://paolostefan.github.io/nitid/playground/</a> and the book at <a href="https://paolostefan.github.io/nitid/">https://paolostefan.github.io/nitid/</a>.</p>
+<p><strong>North Star (intermediate, met):</strong> the plan was to write a small demo (plasma / fire / GL triangle + shaders) in
+roughly 100–150 lines—low-level and explicit, with minimal boilerplate—Amiga-era C energy, modern tooling. Both
+halves exist: <code>examples/fire.nt</code> is 151 lines, <code>samples/sdl_plasma.nt</code> is the plasma variant.</p>
 <p><strong>Note on resources:</strong> Before v0.3, resource lifetime is <strong>manual and explicit</strong> (<code>SDL_Destroy*</code>, <code>free</code>, etc.). RAII /
 safe references land in v0.3 and upgrade the graphics layer; they do not block the first demos.</p>
 <hr>
@@ -597,6 +631,29 @@ safe references land in v0.3 and upgrade the graphics layer; they do not block t
 </div>
 <hr>
 <h2 id="development-roadmap"><a class="header" href="#development-roadmap">Development roadmap</a></h2>
+<h3 id="release-status--v02x-in-026"><a class="header" href="#release-status--v02x-in-026">Release status — v0.2.x in 0.2.6</a></h3>
+<p>The <code>v0.2.N</code> labels below are plan items, not crate versions. This is where each one stands in <code>0.2.6</code>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Item</th><th>State</th><th>Reality in 0.2.6</th></tr>
+</thead>
+<tbody>
+<tr><td>v0.2.1</td><td>done</td><td><code>extern "C"</code> declarations and <code>link_lib</code>; the ABI is the generated C’s own.</td></tr>
+<tr><td>v0.2.2</td><td>done</td><td><code>T *</code> / <code>mut T *</code>, pointer arithmetic, <code>nil</code>, <code>unsafe</code>. No pointer-to-pointer declarations; no cast syntax, though assigning one pointer type to another converts implicitly as in C.</td></tr>
+<tr><td>v0.2.3</td><td>partial</td><td>Opaque structs, <code>packed</code>, <code>align(N)</code>. No <code>sizeof</code> / <code>alignof</code> builtins.</td></tr>
+<tr><td>v0.2.4</td><td>done</td><td><code>type F = fn (...)</code> typedefs usable as parameter and variable types; <code>unsafe</code> for deref and FFI; strings pass as <code>u8 *</code>. Still no way to obtain a function pointer value.</td></tr>
+<tr><td>v0.2.5</td><td>partial</td><td><code>link_lib "SDL3"</code> and friends. No <code>pkg-config</code>; GL needs the vendored shim.</td></tr>
+<tr><td>v0.2.6</td><td>done</td><td><code>compile_source</code>, <code>nitid-wasm</code> and the browser playground — this release.</td></tr>
+<tr><td>v0.2.7</td><td>sample</td><td>SDL3 wrappers live in <code>samples/package/v0.2.10-gfx/</code>; no published <code>sdl</code> package.</td></tr>
+<tr><td>v0.2.8</td><td>partial</td><td><code>samples/sdl_plasma.nt</code> and <code>examples/fire.nt</code> upload ARGB buffers to an SDL3 texture; no <code>set_pixel</code> / <code>fill</code> / <code>blit</code> helpers.</td></tr>
+<tr><td>v0.2.9</td><td>done</td><td>Vendored glad 2.0.8 (compatibility profile 2.1) + <code>runtime/nitid/gl_shim.c</code>; <code>examples/gl_triangle.nt</code>.</td></tr>
+<tr><td>v0.2.10</td><td>partial</td><td>GLSL in string literals, <code>glUniform*</code> setters. No file loading and no hot reload.</td></tr>
+<tr><td>v0.2.11</td><td>sample</td><td><code>gfx</code> package sample (<code>Canvas</code>, <code>Window</code>, raw escape) in <code>samples/package/v0.2.10-gfx/</code>; no <code>std</code> tree.</td></tr>
+<tr><td>v0.2.12</td><td>partial</td><td>Window, fire/plasma, GL triangle with a time uniform, <code>assets/fire.gif</code> and <code>assets/gl-triangle.png</code>. No keyboard/mouse or vsync demo.</td></tr>
+</tbody>
+</table>
+</div>
 <h3 id="v010--module-system"><a class="header" href="#v010--module-system">v0.1.0 — Module system</a></h3>
 <div class="table-wrapper">
 <table>
@@ -606,106 +663,71 @@ safe references land in v0.3 and upgrade the graphics layer; they do not block t
 <tbody>
 <tr><td>v0.1.1</td><td>File-level import resolution</td><td><code>import Foo</code> → find package files, parse, merge into package symbol table.</td></tr>
 <tr><td>v0.1.2</td><td>Qualified access</td><td><code>Foo.someFunc()</code> — parse + sema against imported package.</td></tr>
-<tr><td>v0.1.3</td><td>Import aliasing</td><td><code>import Foo as f</code> → <code>f.someFunc()</code> (parsed; wire through).</td></tr>
+<tr><td>v0.1.3</td><td>Import aliasing</td><td><code>import Foo as f</code> → <code>f.someFunc()</code>; aliases resolve to the real package before name mangling.</td></tr>
 <tr><td>v0.1.4</td><td>Multi-file compilation</td><td>Dependency graph (DFS). One <code>.c</code> per source file; foreign prototypes; CMake lists all files.</td></tr>
-<tr><td>v0.1.5</td><td>Name conflict detection</td><td>Duplicate symbols across imports → error (real package name, not alias).</td></tr>
-<tr><td>v0.1.6</td><td>Mangled C names for imports</td><td>Prefix imported fns in C output (<code>Math_multiply</code>) to avoid flat-namespace clashes.</td></tr>
+<tr><td>v0.1.5</td><td>Name conflict detection</td><td>Duplicate symbols across imports → error (real package name, not alias). <strong>Open</strong>: <code>merge_contexts</code> is last-one-wins today (<code>src/lib.rs</code>).</td></tr>
+<tr><td>v0.1.6</td><td>Mangled C names for imports</td><td>Prefix imported fns in C output (<code>Math_multiply</code>) to avoid flat-namespace clashes. Covered by <code>samples/package/v0.2.0-alias-mangling/</code>.</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>Exit criteria:</strong> <code>import Math; Math.sqrt(16)</code> works across two <code>.nt</code> files. Two packages can export the same function
-name without linker conflicts.</p>
+name without linker conflicts. Shipped for v0.1.1–v0.1.4 and v0.1.6; v0.1.5 is still open.</p>
 <hr>
 <h3 id="v020--ffi-raw-memory--graphics"><a class="header" href="#v020--ffi-raw-memory--graphics">v0.2.0 — FFI, raw memory &amp; graphics</a></h3>
-<p>Goal: open a window, draw via <strong>software framebuffer</strong> and/or <strong>OpenGL shaders</strong>, pump events, link <strong>SDL2</strong>—without
-drowning in boilerplate. Graphics is a first-class milestone, not a side quest.</p>
+<p>Goal: open a window, draw via <strong>software framebuffer</strong> and/or <strong>OpenGL shaders</strong>, pump events, link <strong>SDL3</strong>—without
+drowning in boilerplate. Graphics is a first-class milestone, not a side quest. Shipped in <code>0.2.6</code> for the window,
+fire/plasma and GL triangle paths; the release-status table above shows what remains open.</p>
 <h4 id="language--compiler"><a class="header" href="#language--compiler">Language / compiler</a></h4>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved</th></tr>
+<tr><th>#</th><th>Feature</th><th>What’s involved / what shipped in 0.2.6</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.2.1</td><td><code>extern "C"</code> / foreign functions</td><td>Declare and call C functions; stable ABI to generated C (or direct linker symbols).</td></tr>
-<tr><td>v0.2.2</td><td>Raw pointers</td><td><code>T *</code> / <code>mut T *</code> / <code>mutable T *</code>: load/store, cast, pointer arithmetic where needed for GL/SDL buffers.</td></tr>
-<tr><td>v0.2.3</td><td>Opaque types &amp; layout builtins</td><td>Opaque types (<code>SDL_Window</code>, <code>GLuint</code> wrappers, etc.); <code>sizeof</code> / <code>alignof</code> builtins as needed. Struct layout is already C-compatible by default (codegen preserves declaration order; the C compiler applies C ABI). Rust-style <code>repr(C)</code> annotation deferred — revisit only if a non-C backend or an FFI field-type lint is wanted.</td></tr>
-<tr><td>v0.2.4</td><td>C-compatible extras</td><td>C string literals / <code>*const u8</code> helpers; function pointers (callbacks) at least for common SDL/GL patterns; explicit <code>unsafe</code> for deref and FFI.</td></tr>
-<tr><td>v0.2.5</td><td>Link flags / build glue</td><td>Pass-through <code>-l</code>/<code>-L</code> (or <code>link_lib "SDL2"</code>, <code>link_lib "GL"</code>); optional <code>pkg-config</code>; ability to compile/link a small C shim if required.</td></tr>
+<tr><td>v0.2.1</td><td><code>extern "C"</code> / foreign functions</td><td>Done. Declarations in Nitid, calls emitted as C calls; the ABI is the generated C’s.</td></tr>
+<tr><td>v0.2.2</td><td>Raw pointers</td><td>Done for one level: <code>T *</code> / <code>mut T *</code>, load/store under <code>unsafe</code>, arithmetic, <code>nil</code>. No pointer-to-pointer declarations; no cast syntax, though assigning one pointer type to another converts implicitly as in C.</td></tr>
+<tr><td>v0.2.3</td><td>Opaque types &amp; layout</td><td>Done: <code>opaque struct</code>, <code>packed</code>, <code>align(N)</code>; struct layout is C-compatible (declaration order preserved). <code>sizeof</code> / <code>alignof</code> are deliberately absent from the language — wrap the C macro in a shim when an FFI signature needs them. Rust-style <code>repr(C)</code> stays deferred.</td></tr>
+<tr><td>v0.2.4</td><td>C-compatible extras</td><td>Done: string literals pass as <code>u8 *</code>; <code>type F = fn (...)</code> typedefs work as parameter and variable types; deref and FFI require <code>unsafe</code>. There is still no way to obtain a function pointer value.</td></tr>
+<tr><td>v0.2.5</td><td>Link flags / build glue</td><td>Partial: <code>link_lib "SDL3"</code> and friends become CMake link entries. No <code>pkg-config</code>. A small C shim is supported and used (see v0.2.9).</td></tr>
+<tr><td>v0.2.6</td><td>Playground / compile to string</td><td>Done in <code>0.2.6</code>: <code>compile_source</code> for embedders, <code>nitid-wasm</code> for the browser, playground under <code>playground/</code>.</td></tr>
 </tbody>
 </table>
 </div>
-<h4 id="graphics-stack-sdl2--sw-framebuffer--opengl-from-day-one"><a class="header" href="#graphics-stack-sdl2--sw-framebuffer--opengl-from-day-one">Graphics stack (SDL2 + SW framebuffer + OpenGL from day one)</a></h4>
+<h4 id="graphics-stack-sdl3--sw-framebuffer--opengl-from-day-one"><a class="header" href="#graphics-stack-sdl3--sw-framebuffer--opengl-from-day-one">Graphics stack (SDL3 + SW framebuffer + OpenGL from day one)</a></h4>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved</th></tr>
+<tr><th>#</th><th>Feature</th><th>What’s involved / what shipped in 0.2.6</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.2.6</td><td>SDL2 bindings (minimal)</td><td>Hand-written thin bindings: init/quit, window, events, timing, GL context creation (<code>SDL_GL_*</code>), surface/texture path as needed. Prefer 1:1 with C—no hidden magic.</td></tr>
-<tr><td>v0.2.7</td><td>Software framebuffer path</td><td>Pixel buffer → present (texture update or <code>SDL_UpdateWindowSurface</code> style). Helpers: <code>set_pixel</code>, <code>fill</code>, <code>blit</code>, clear. Immediate “chunky Amiga” feedback loop.</td></tr>
-<tr><td>v0.2.8</td><td>OpenGL path</td><td>Load GL entry points (glad/epoxy/static core profile—pick one and document it). Clear, viewport, VBO/VAO minimal path, shader compile/link, draw a triangle.</td></tr>
-<tr><td>v0.2.9</td><td>Shader workflow</td><td>Shaders from string/file; uniform setters; optional crude hot-reload (stat file + recompile).</td></tr>
-<tr><td>v0.2.10</td><td><code>std.ffi</code> + experimental <code>std.gfx</code></td><td><code>std.ffi</code> / <code>std.c</code>: C types, null, casts. <code>std.gfx</code>: thin ergonomic layer (<code>Window</code>, <code>Event</code>, <code>Canvas</code>/<code>Framebuffer</code>, <code>Shader</code>) <strong>always</strong> escapable to raw SDL/GL pointers.</td></tr>
-<tr><td>v0.2.11</td><td>Killer examples</td><td>(1) window + clear, (2) plasma/fire/tunnel on SW framebuffer, (3) colored GL triangle + time uniform, (4) keyboard/mouse + vsync. Screenshots/GIFs in README.</td></tr>
+<tr><td>v0.2.7</td><td>SDL3 bindings (minimal)</td><td>Not a core package. Programs declare the entry points they need with <code>extern "C"</code>, 1:1 with C; <code>samples/package/v0.2.10-gfx/</code> shows a reusable <code>Window</code> / <code>Canvas</code> wrapper built that way.</td></tr>
+<tr><td>v0.2.8</td><td>Software framebuffer path</td><td>Partial: <code>samples/sdl_plasma.nt</code> and <code>examples/fire.nt</code> write ARGB pixels and upload them with <code>SDL_UpdateTexture</code>. No <code>set_pixel</code> / <code>fill</code> / <code>blit</code> helpers yet.</td></tr>
+<tr><td>v0.2.9</td><td>OpenGL path</td><td>Done: vendored <strong>glad 2.0.8</strong> (compatibility profile 2.1) under <code>runtime/3rd_party/glad/</code>, loaded by <code>runtime/nitid/gl_shim.c</code>. Clear, VBO, shader compile/link and draw are in <code>examples/gl_triangle.nt</code>.</td></tr>
+<tr><td>v0.2.10</td><td>Shader workflow</td><td>Partial: shaders come from Nitid string literals and <code>glUniform*</code> sets uniforms. No file loading and no hot reload.</td></tr>
+<tr><td>v0.2.11</td><td><code>std.ffi</code> + experimental <code>std.gfx</code></td><td>Not shipped as a <code>std</code> tree. <code>samples/package/v0.2.10-gfx/</code> is the working sketch: <code>gfx.Canvas</code>, <code>gfx.Window</code>, raw pointers still reachable.</td></tr>
+<tr><td>v0.2.12</td><td>Killer examples</td><td>Partial: window + clear, fire/plasma, colored GL triangle with a time uniform, and <code>assets/</code> GIF/PNG. No keyboard/mouse or vsync demo.</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>Design rules for v0.2</strong></p>
 <ul>
-<li><strong>Two visible layers:</strong> <code>sdl.*</code> / <code>gl.*</code> (almost 1:1 C) and <code>gfx.*</code> (comfortable; <code>.raw()</code> / <code>.ptr()</code> always
-available).</li>
+<li><strong>Two visible layers (planned):</strong> <code>sdl.*</code> / <code>gl.*</code> (almost 1:1 C) and <code>gfx.*</code> (comfortable; <code>.raw()</code> / <code>.ptr()</code>
+always available). Only the raw layer exists today, in the samples and examples.</li>
 <li><strong>No GC; no hidden allocations in the render hot path.</strong> Static buffers or bump/frame arenas are fine even before full
 RAII.</li>
-<li><strong>Manual resource management</strong> is documented and expected (<code>DestroyWindow</code>, <code>glDelete*</code>, etc.).</li>
+<li><strong>Manual resource management</strong> is documented and expected (<code>SDL_DestroyWindow</code>, <code>glDelete*</code>, <code>free</code>, …).</li>
 <li>Bindings stay <strong>minimal</strong>—only what the examples need; grow driven by demos.</li>
 </ul>
-<p><strong>Exit criteria:</strong></p>
+<p><strong>Exit criteria (as met in 0.2.6):</strong></p>
 <ul>
-<li>A Nitid program links against <strong>SDL2</strong> and opens a window.</li>
-<li>Same program (or a sibling example) renders either a <strong>software-framebuffer</strong> effect <em>or</em> an <strong>OpenGL</strong> shader demo
-(ideally both in-tree).</li>
-<li>Event loop + input works; cleanup is explicit and leak-free under normal exit.</li>
-<li>A dangling FFI mistake may still be UB in unsafe paths; safe Nitid code should not need to touch raw GL/SDL without
-<code>unsafe</code>.</li>
+<li>A Nitid program links against <strong>SDL3</strong> and opens a window: <code>samples/sdl_window.nt</code>, <code>examples/fire.nt</code>.</li>
+<li>A <strong>software-framebuffer</strong> effect and an <strong>OpenGL</strong> shader demo both exist in-tree: <code>examples/fire.nt</code>,
+<code>examples/gl_triangle.nt</code>.</li>
+<li>Event loop works (quit event is handled); cleanup is explicit. No leak checker runs in CI yet.</li>
+<li>A dangling FFI mistake is still UB in <code>unsafe</code> paths; safe Nitid code does not call raw SDL/GL without <code>unsafe</code>.</li>
 </ul>
 <p><strong>Explicitly deferred out of v0.2:</strong> full RAII, borrow checker, rich <code>Result</code> ergonomics (can use error codes),
 generics/traits, package manager, auto-bindgen.</p>
-<hr>
-<h3 id="adoption-track--v02x"><a class="header" href="#adoption-track--v02x">Adoption track — v0.2.x</a></h3>
-<p>Goal: someone who has never seen Nitid can evaluate it without cloning the repo, and a contributor can trust the
-build without running it locally. Runs alongside v0.2 and lands before v0.3. Adds no language features.</p>
-<p>Decisions:</p>
-<ul>
-<li><strong>Playground v1</strong> is the real transpiler compiled to WebAssembly: editable, single file, no imports, no execution.</li>
-<li><strong>License</strong> is MIT.</li>
-<li><strong>CI</strong> is GitHub Actions, in-tree. This supersedes the earlier “no CI config in-tree” convention.</li>
-</ul>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>Phase</th><th>Status</th><th>Deliverable</th><th>Done when</th></tr>
-</thead>
-<tbody>
-<tr><td>A</td><td>✅ done</td><td>Repo hygiene: <code>LICENSE</code> (MIT), <code>Cargo.toml</code> metadata (<code>license</code>, <code>repository</code>, <code>description</code>, <code>readme</code>, <code>keywords</code>, <code>categories</code>, <code>rust-version</code>), <code>CHANGELOG.md</code>, <code>CONTRIBUTING.md</code>, updated CI convention in <code>AGENTS.md</code></td><td><code>cargo publish --dry-run</code> passes; <code>cargo install --path .</code> gives a working <code>nitid</code></td></tr>
-<tr><td>B</td><td>✅ done</td><td>Diagnostics: human wording for types (no <code>TyPtr(U8, true)</code>), source line + caret + <code>hint:</code> in the CLI renderer, <code>nitid check &lt;file&gt; [--json]</code></td><td>errors suite green; JSON spans consumable without scraping; no <code>Debug</code> formatting in user output</td></tr>
-<tr><td>C</td><td>planned</td><td>In-memory entry point: <code>pub fn compile_source(path, content)</code> in <code>lib.rs</code>, rejects <code>import</code> with a clear diagnostic, never touches the filesystem</td><td><code>hello.nt</code> through <code>compile_source</code> emits the same C as <code>compile</code>; import case covered by a test</td></tr>
-<tr><td>D</td><td>planned</td><td><code>wasm/</code> crate: <code>wasm-bindgen</code> + <code>serde_json</code>, <code>transpile(src) -&gt; String</code> returning <code>{ c_files, diagnostics }</code></td><td><code>wasm-pack build</code> artifact under 500 KB; built in CI</td></tr>
-<tr><td>E</td><td>planned</td><td><code>playground/</code>: Vite + CodeMirror 6, split view (Nitid / generated C + <code>CMakeLists.txt</code>), example dropdown from <code>samples/</code>, diagnostics strip, share link via compressed URL fragment; published under <code>docs/playground/</code></td><td>works on a phone viewport; playground keyword list guarded against the lexer tables like the TextMate grammar</td></tr>
-<tr><td>F</td><td>planned</td><td>CI: four jobs — <code>cargo test --no-fail-fast</code> + build, CMake runtime tests, wasm build, docs + playground deploy to GitHub Pages</td><td>a failing suite blocks merge; Pages deploy needs no secrets</td></tr>
-<tr><td>G</td><td>planned</td><td>Showcase: <code>examples/</code> gallery separate from the <code>samples/</code> test corpus, README top with install line, playground link, sample, fire GIF and GL screenshot, CI and crates.io badges</td><td>README alone is enough to try Nitid end to end</td></tr>
-</tbody>
-</table>
-</div>
-<p>Order: A, B, C, D, E, F, G. B and C are independent; E depends on D. Phase A and B come first because the playground
-must not show Rust <code>Debug</code> output to strangers.</p>
-<p>Risks and constraints:</p>
-<ul>
-<li>Phase B changes message strings that <code>samples/errors/*.nt</code> assert; update those headers in the same change and run
-<code>cargo test --test errors</code> after each edit.</li>
-<li>Phase D converts the crate to a Cargo workspace; verify every command listed in <code>AGENTS.md</code> still works.</li>
-<li><code>docs/</code> is committed output, so the Pages deploy carries a ~300 KB wasm binary in git.</li>
-<li>Pin the toolchain in the wasm CI job; edition 2024 needs Rust 1.85 or newer.</li>
-</ul>
 <hr>
 <h3 id="v030--memory-safety"><a class="header" href="#v030--memory-safety">v0.3.0 — Memory safety</a></h3>
 <div class="table-wrapper">
@@ -770,13 +792,13 @@ thread becomes expressible.)</p>
 <tr><td>v0.6.1</td><td>Package manager</td><td><code>nitid pkg</code>, versioned deps, registry later.</td></tr>
 <tr><td>v0.6.2</td><td>Real build system</td><td>Replace ad-hoc link flags; multi-package projects.</td></tr>
 <tr><td>v0.6.3</td><td>C bindgen / <code>@cImport</code>-style</td><td>Generate bindings from headers; SDL3/Vulkan/etc. become cheap.</td></tr>
-<tr><td>v0.6.4</td><td>Formatter and docs</td><td><code>nitid fmt</code>, <code>nitid doc</code>. The LSP was pulled forward into the adoption track.</td></tr>
+<tr><td>v0.6.4</td><td>Formatter and docs</td><td><code>nitid fmt</code>, <code>nitid doc</code>. The LSP is pulled forward out of this row; see Editor support below.</td></tr>
 <tr><td>v0.6.5</td><td>Optional backends</td><td>Raylib/sokol as alternative “batteries” packages—not core requirements.</td></tr>
 </tbody>
 </table>
 </div>
 <hr>
-<h3 id="editor-support--t0-done"><a class="header" href="#editor-support--t0-done">Editor support — T0 done</a></h3>
+<h3 id="editor-support--syntax-coloring-shipped"><a class="header" href="#editor-support--syntax-coloring-shipped">Editor support — syntax coloring shipped</a></h3>
 <p>Syntax coloring for <code>.nt</code> already ships, and it does not need the compiler to be finished:</p>
 <div class="table-wrapper">
 <table>
@@ -793,8 +815,8 @@ thread becomes expressible.)</p>
 </table>
 </div>
 <p>Install in IntelliJ via <code>Settings | Editor | TextMate Bundles</code> — no plugin needed. Machine-readable diagnostics
-(<code>nitid check --json</code>, phase B of the adoption track) and the <code>nitid-ls</code> MVP are pulled forward. Navigation and
-completion stay here; the full step list is in <a href="#ide-integration-jetbrains--lsp">IDE integration</a>.</p>
+(<code>nitid check --json</code>) ship in <code>0.2.6</code>. The <code>nitid-ls</code> MVP, navigation and completion remain future work; the full
+step list is in <a href="#ide-integration-jetbrains--lsp">IDE integration</a>.</p>
 <hr>
 <h3 id="v070--nice-to-have"><a class="header" href="#v070--nice-to-have">v0.7.0 — Nice to have</a></h3>
 <div class="table-wrapper">
@@ -818,34 +840,37 @@ completion stay here; the full step list is in <a href="#ide-integration-jetbrai
 <li>Documented unsafe obligations and panic model.</li>
 </ul>
 <hr>
-<h2 id="key-architectural-decisions-to-make"><a class="header" href="#key-architectural-decisions-to-make">Key architectural decisions to make</a></h2>
+<h2 id="key-architectural-decisions"><a class="header" href="#key-architectural-decisions">Key architectural decisions</a></h2>
 <ol>
 <li><strong>Runtime library design</strong> — grow from <code>nitid_string</code> / <code>nitid_array</code> toward umbrella <code>nitid_runtime.h</code> (<code>ref</code>,
-channels, mutex, …). Graphics stays <strong>out</strong> of the core runtime: link SDL2/GL as external deps.</li>
-<li><strong>GL loading strategy</strong> — ship with one documented approach (e.g. glad as a vendored C shim vs runtime loader). Same
-for SDL2 vs SDL3: <strong>SDL2 first</strong> for ecosystem maturity; SDL3 as a later package.</li>
+channels, mutex, …). Graphics stays <strong>out</strong> of the core runtime: link SDL3/GL as external deps.</li>
+<li><strong>GL loading strategy — decided in 0.2.6:</strong> vendored glad 2.0.8 (compatibility profile 2.1) under
+<code>runtime/3rd_party/glad/</code> plus the callable shim <code>runtime/nitid/gl_shim.c</code>, both copied into every build. Programs
+declare SDL3 entry points with <code>extern "C"</code>. The earlier “SDL2 first, SDL3 later” plan is superseded: SDL3 is the
+FFI target. A packaged SDL/GL wrapper is still future work (v0.5–v0.6).</li>
 <li><strong>Unsafe model</strong> — narrow and explicit: pointer deref, FFI calls, and aliasing tricks require <code>unsafe</code>; safe wrappers
-live in <code>std.gfx</code>.</li>
+live in the planned <code>std.gfx</code> package, sketched by <code>samples/package/v0.2.10-gfx/</code>.</li>
 <li><strong>Error style pre-match</strong> — SDL/GL examples may use <code>bool</code> + last-error or simple status enums until <code>Result</code>/<code>match</code>
 land.</li>
 </ol>
 <hr>
-<h2 id="suggested-v02-implementation-order"><a class="header" href="#suggested-v02-implementation-order">Suggested v0.2 implementation order</a></h2>
+<h2 id="v02-delivery-order-historical"><a class="header" href="#v02-delivery-order-historical">v0.2 delivery order (historical)</a></h2>
 <ol>
-<li><code>extern "C"</code> + link flags + hello <code>SDL_Init</code> / <code>SDL_Quit</code></li>
-<li>Opaque types + structs + event poll loop + window clear</li>
-<li>Software framebuffer present path + plasma/fire demo</li>
-<li><code>SDL_GL_CreateContext</code> + GL function loading + triangle</li>
-<li>Shader from source + uniform time</li>
-<li>Thin <code>std.gfx</code> API on top; keep raw SDL/GL public</li>
-<li>README gifs + “how to link on Linux/macOS/Windows”</li>
+<li><code>extern "C"</code> + link flags + hello <code>SDL_Init</code> / <code>SDL_Quit</code> — done.</li>
+<li>Opaque types + structs + event poll loop + window clear — done.</li>
+<li>Software framebuffer present path + plasma/fire demo — done.</li>
+<li><code>SDL_GL_CreateContext</code> + GL function loading + triangle — done.</li>
+<li>Shader from source + uniform time — done.</li>
+<li>Thin <code>std.gfx</code> API on top; keep raw SDL/GL public — open; <code>samples/package/v0.2.10-gfx/</code> is the sketch.</li>
+<li>README gifs + “how to link on Linux/macOS/Windows” — GIF and screenshot done (<code>assets/</code>); per-OS link notes are
+still missing.</li>
 </ol>
 <hr>
 <h2 id="non-goals-near-term"><a class="header" href="#non-goals-near-term">Non-goals (near term)</a></h2>
 <ul>
 <li>Full Vulkan/Metal abstraction in core</li>
 <li>Qt-style UI frameworks</li>
-<li>Package registry before three solid in-tree graphics demos</li>
+<li>Package registry before a package manager exists (three graphics demos are already in-tree)</li>
 <li>Hiding C interop behind a black box</li>
 <li>Running generated C inside the browser playground; it transpiles, it does not execute</li>
 </ul>
