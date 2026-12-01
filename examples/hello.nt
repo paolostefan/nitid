@@ -1,0 +1,10 @@
+// The smallest useful Nitid program. Top-level statements get wrapped in
+// `main`, so this file needs no function declaration at all.
+//
+//   cargo run -- examples/hello.nt --run
+
+println("Hello from Nitid!");
+
+for (i := 1; i <= 5; i++) {
+  printf("  %d squared is %d\n", i, i * i);
+}
