@@ -114,15 +114,15 @@ Decisions:
 - **License** is MIT.
 - **CI** is GitHub Actions, in-tree. This supersedes the earlier "no CI config in-tree" convention.
 
-| Phase | Deliverable | Done when |
-|-------|-------------|-----------|
-| A | Repo hygiene: `LICENSE` (MIT), `Cargo.toml` metadata (`license`, `repository`, `description`, `readme`, `keywords`, `categories`, `rust-version`), `CHANGELOG.md`, `CONTRIBUTING.md`, updated CI convention in `AGENTS.md` | `cargo publish --dry-run` passes; `cargo install --path .` gives a working `nitid` |
-| B | Diagnostics: human wording for types (no `TyPtr(U8, true)`), source line + caret + `hint:` in the CLI renderer, `nitid check <file> [--json]` | errors suite green; JSON spans consumable without scraping; no `Debug` formatting in user output |
-| C | In-memory entry point: `pub fn compile_source(path, content)` in `lib.rs`, rejects `import` with a clear diagnostic, never touches the filesystem | `hello.nt` through `compile_source` emits the same C as `compile`; import case covered by a test |
-| D | `wasm/` crate: `wasm-bindgen` + `serde_json`, `transpile(src) -> String` returning `{ c_files, diagnostics }` | `wasm-pack build` artifact under 500 KB; built in CI |
-| E | `playground/`: Vite + CodeMirror 6, split view (Nitid / generated C + `CMakeLists.txt`), example dropdown from `samples/`, diagnostics strip, share link via compressed URL fragment; published under `docs/playground/` | works on a phone viewport; playground keyword list guarded against the lexer tables like the TextMate grammar |
-| F | CI: four jobs — `cargo test --no-fail-fast` + build, CMake runtime tests, wasm build, docs + playground deploy to GitHub Pages | a failing suite blocks merge; Pages deploy needs no secrets |
-| G | Showcase: `examples/` gallery separate from the `samples/` test corpus, README top with install line, playground link, sample, fire GIF and GL screenshot, CI and crates.io badges | README alone is enough to try Nitid end to end |
+| Phase | Status | Deliverable | Done when |
+|-------|--------|-------------|-----------|
+| A | ✅ done | Repo hygiene: `LICENSE` (MIT), `Cargo.toml` metadata (`license`, `repository`, `description`, `readme`, `keywords`, `categories`, `rust-version`), `CHANGELOG.md`, `CONTRIBUTING.md`, updated CI convention in `AGENTS.md` | `cargo publish --dry-run` passes; `cargo install --path .` gives a working `nitid` |
+| B | ✅ done | Diagnostics: human wording for types (no `TyPtr(U8, true)`), source line + caret + `hint:` in the CLI renderer, `nitid check <file> [--json]` | errors suite green; JSON spans consumable without scraping; no `Debug` formatting in user output |
+| C | planned | In-memory entry point: `pub fn compile_source(path, content)` in `lib.rs`, rejects `import` with a clear diagnostic, never touches the filesystem | `hello.nt` through `compile_source` emits the same C as `compile`; import case covered by a test |
+| D | planned | `wasm/` crate: `wasm-bindgen` + `serde_json`, `transpile(src) -> String` returning `{ c_files, diagnostics }` | `wasm-pack build` artifact under 500 KB; built in CI |
+| E | planned | `playground/`: Vite + CodeMirror 6, split view (Nitid / generated C + `CMakeLists.txt`), example dropdown from `samples/`, diagnostics strip, share link via compressed URL fragment; published under `docs/playground/` | works on a phone viewport; playground keyword list guarded against the lexer tables like the TextMate grammar |
+| F | planned | CI: four jobs — `cargo test --no-fail-fast` + build, CMake runtime tests, wasm build, docs + playground deploy to GitHub Pages | a failing suite blocks merge; Pages deploy needs no secrets |
+| G | planned | Showcase: `examples/` gallery separate from the `samples/` test corpus, README top with install line, playground link, sample, fire GIF and GL screenshot, CI and crates.io badges | README alone is enough to try Nitid end to end |
 
 Order: A, B, C, D, E, F, G. B and C are independent; E depends on D. Phase A and B come first because the playground
 must not show Rust `Debug` output to strangers.

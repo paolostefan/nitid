@@ -25,6 +25,8 @@ pub struct Diagnostic {
   pub phase: Phase,
   pub span: Span,
   pub message: String,
+  /// Optional actionable hint rendered under the source snippet.
+  pub hint: Option<String>,
 }
 
 impl Diagnostic {
@@ -33,7 +35,14 @@ impl Diagnostic {
       phase,
       span,
       message: message.into(),
+      hint: None,
     }
+  }
+
+  /// Attach an actionable hint shown by the CLI renderer.
+  pub fn with_hint(mut self, hint: impl Into<String>) -> Self {
+    self.hint = Some(hint.into());
+    self
   }
 }
 

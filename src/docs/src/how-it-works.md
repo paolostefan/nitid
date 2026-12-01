@@ -154,19 +154,46 @@ cargo run -- samples/hello.nt --c-dir my_output
 ### Full CLI reference
 
 ```
-Usage: nitid [OPTIONS] <FILES>...
+Usage: nitid [OPTIONS] [FILES]... [COMMAND]
+
+Commands:
+  check  Type-check files and report diagnostics without emitting C
+  help   Print this message or the help of the given subcommand(s)
 
 Arguments:
-  <FILES>...  Source .nt files to transpile
+  [FILES]...  Input `.nt` source files
 
 Options:
-  --c-dir <C_DIR>      Output C source directory [default: c_src]
-  --emit-c             Print generated C to stdout instead of writing files
-  --run                Build and run after transpiling
-  --cc <CC>            C compiler to use [default: gcc]
-  -o <OUTPUT>          Output binary name [default: program]
+      --c-dir <C_DIR>  Directory to write generated C sources into [default: c_src]
+      --emit-c         Print emitted C to stdout instead of writing files
+      --run            After transpiling, compile and run the program
+      --cc <CC>        C compiler to use (passed to CMake). Defaults to `gcc`
+  -o <OUTPUT>          Output binary path (used with `--run`)
   -h, --help           Print help
   -V, --version        Print version
+```
+
+### Diagnostics
+
+Errors print the source line, a caret at the reported position, and a hint when one is known:
+
+```
+$ nitid check samples/errors/type-mismatch-decl.nt
+error: Type mismatch: 'x' is i32, initializer is string
+  --> samples/errors/type-mismatch-decl.nt:5:1
+  |
+5 | int x = "hello";
+  | ^
+  = hint: Nitid has no implicit casts; convert the value explicitly
+  = phase: semantic
+```
+
+`--json` prints one object with a `diagnostics` array for editors and the WASM playground. Spans carry a start
+position only; there is no end position yet.
+
+```bash
+nitid check samples/hello.nt
+nitid check samples/errors/type-mismatch-decl.nt --json
 ```
 
 ---

@@ -33,6 +33,8 @@ make watch                                   # docs: mdbook serve with live relo
 ```
 
 CLI flags: `--c-dir <dir>` (default `c_src`), `--emit-c`, `--run`, `--cc <compiler>`, `-o <binary>`.
+Subcommand: `nitid check <files>... [--json]` type-checks without emitting C; `--json` prints one object with a
+`diagnostics` array (start position only, no end span yet). Diagnostics render through `src/main.rs`.
 
 `c_src/`, `target/`, `tmp/`, `runtime/*/build*` are gitignored generated output. `docs/` is **committed** generated
 output — rerun `make book` when you change anything under `src/docs/`. `docs/api/` is the exception: gitignored,

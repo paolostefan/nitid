@@ -11,6 +11,9 @@ All notable changes to Nitid are documented in this file. The format follows
 - `LICENSE` (MIT), crates.io metadata and this changelog.
 - `CONTRIBUTING.md`: build, test, style and pull-request rules.
 - Adoption-track roadmap: diagnostics, in-memory compilation, WASM playground, CI, showcase.
+- `nitid check <files>... [--json]`: type-check without emitting C, machine-readable diagnostics for editors.
+- Errors now print the offending source line, a caret and an actionable `hint:`. Type names in messages use Nitid
+  syntax (`mut u8 *`, `fixed i32[3]`) instead of Rust `Debug` output.
 
 ## [0.2.5] - 2026-11-30
 

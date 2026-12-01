@@ -147,6 +147,58 @@ impl fmt::Display for Type {
   }
 }
 
+impl Type {
+  /// Human wording for diagnostics, using Nitid syntax rather than C names.
+  ///
+  /// `Display` renders the C spelling (`uint32_t`, `struct Canvas *`), which is
+  /// right for codegen but wrong for users. Diagnostics go through this.
+  pub fn describe(&self) -> String {
+    match self {
+      Type::Bool => "bool".to_string(),
+      Type::Void => "void".to_string(),
+      Type::I8 => "i8".to_string(),
+      Type::I16 => "i16".to_string(),
+      Type::I32 => "i32".to_string(),
+      Type::I64 => "i64".to_string(),
+      Type::I128 => "i128".to_string(),
+      Type::I256 => "i256".to_string(),
+      Type::U8 => "u8".to_string(),
+      Type::U16 => "u16".to_string(),
+      Type::U32 => "u32".to_string(),
+      Type::U64 => "u64".to_string(),
+      Type::U128 => "u128".to_string(),
+      Type::U256 => "u256".to_string(),
+      Type::F8 => "f8".to_string(),
+      Type::F16 => "f16".to_string(),
+      Type::F32 => "f32".to_string(),
+      Type::F64 => "f64".to_string(),
+      Type::String => "string".to_string(),
+      Type::String16 => "string16".to_string(),
+      Type::String32 => "string32".to_string(),
+      Type::TyArray(elem, Some(len)) => format!("{}[{}]", elem.describe(), len),
+      Type::TyArray(elem, None) => format!("{}[]", elem.describe()),
+      Type::TyFixedArray(elem, len) => format!("fixed {}[{}]", elem.describe(), len),
+      Type::TyPtr(elem, true) => format!("mut {} *", elem.describe()),
+      Type::TyPtr(elem, false) => format!("{} *", elem.describe()),
+      Type::TyFnPtr(name, params, returns) => {
+        let params = params
+            .iter()
+            .map(|p| p.describe())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let returns = returns
+            .iter()
+            .map(|r| r.describe())
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("fn {} ({}) -> {}", name, params, returns)
+      }
+      Type::Struct(name) => name.clone(),
+      Type::Enum(name) => name.clone(),
+    }
+  }
+}
+
 /// Return the element type of an array type, or None if not an array.
 pub fn array_elem_type(t: &Type) -> Option<&Type> {
   match t {

@@ -460,7 +460,8 @@ impl Sema {
                 Phase::Sema,
                 Span::new(&v.span.file, v.span.line, v.span.col),
                 format!("Variable '{}' must be initialized", name),
-              ));
+              )
+              .with_hint("initialize it in the declaration, or assign it before the end of its scope"));
             }
           }
         }
@@ -741,7 +742,8 @@ impl Sema {
           Phase::Sema,
           span.clone(),
           format!("Variable '{}' must be initialized", name),
-        ));
+        )
+        .with_hint("assign it before the end of the block, or initialize it where it is declared"));
       }
     }
     Ok(())
@@ -807,8 +809,8 @@ fn analyze_var_decl(v: &mut VarDecl,
       v.typ = Some(inferred.clone());
 
       warnings.push(format!(
-        "{}:{}:{}: Variable '{}' declared with ':=', inferred type {:?}",
-        v.span.file, v.span.line, v.span.col, name, inferred
+        "{}:{}:{}: Variable '{}' declared with ':=', inferred type {}",
+        v.span.file, v.span.line, v.span.col, name, inferred.describe()
       ));
       inferred
     } else {
@@ -816,7 +818,8 @@ fn analyze_var_decl(v: &mut VarDecl,
         Phase::Sema,
         Span::new(&v.span.file, v.span.line, v.span.col),
         format!("Variable '{}' has no type and no initializer", name),
-      ));
+      )
+      .with_hint("write `name := value` to infer the type, or `type name = value`"));
     };
 
     // Type-check the initializer against the declared type.
@@ -840,7 +843,7 @@ fn analyze_var_decl(v: &mut VarDecl,
             return Err(Diagnostic::new(
               Phase::Sema,
               Span::new(&v.span.file, v.span.line, v.span.col),
-              format!("String literal can only fit u8 *, {:?} given", inner),
+              format!("String literal can only fit u8 *, {} given", inner.describe()),
             ));
           }
         } else if is_numeric_type(init_type_resolved) && is_numeric_type(left_type_resolved) {
@@ -849,7 +852,7 @@ fn analyze_var_decl(v: &mut VarDecl,
             return Err(Diagnostic::new(
               Phase::Sema,
               Span::new(&v.span.file, v.span.line, v.span.col),
-              format!("Value does not fit in '{}' of type {:?}", name, left_type),
+              format!("Value does not fit in '{}' of type {}", name, left_type.describe()),
             ));
           }
         } else if let (Some((init_elem, _)), Some((decl_elem, _))) =
@@ -868,8 +871,8 @@ fn analyze_var_decl(v: &mut VarDecl,
                     Phase::Sema,
                     Span::new(&sp.file, sp.line, sp.col),
                     format!(
-                      "Value does not fit in array element type {:?}",
-                      decl_elem
+                      "Value does not fit in array element type {}",
+                      decl_elem.describe()
                     ),
                   ));
                 }
@@ -880,8 +883,8 @@ fn analyze_var_decl(v: &mut VarDecl,
               Phase::Sema,
               Span::new(&v.span.file, v.span.line, v.span.col),
               format!(
-                "Type mismatch: '{}' is {:?}, initializer is {:?}",
-                name, left_type, init_type
+                "Type mismatch: '{}' is {}, initializer is {}",
+                name, left_type.describe(), init_type.describe()
               ),
             ));
           }
@@ -896,20 +899,22 @@ fn analyze_var_decl(v: &mut VarDecl,
               Phase::Sema,
               Span::new(&v.span.file, v.span.line, v.span.col),
               format!(
-                "Mutability mismatch: '{}' is {:?}, initializer is {:?}",
-                name, left_type, init_type
+                "Mutability mismatch: '{}' is {}, initializer is {}",
+                name, left_type.describe(), init_type.describe()
               ),
-            ));
+            )
+            .with_hint("add `mut` before the declared pointer type, or initialize it from a mutable pointer"));
           }
         } else if left_type != Type::Void {
           return Err(Diagnostic::new(
             Phase::Sema,
             Span::new(&v.span.file, v.span.line, v.span.col),
             format!(
-              "Type mismatch: '{}' is {:?}, initializer is {:?}",
-              name, left_type, init_type
+              "Type mismatch: '{}' is {}, initializer is {}",
+              name, left_type.describe(), init_type.describe()
             ),
-          ));
+          )
+          .with_hint("Nitid has no implicit casts; convert the value explicitly"));
         }
       }
     }
@@ -1042,6 +1047,7 @@ fn infer_expr_type(
             span.clone(),
             format!("Undefined variable '{}'", name),
           )
+          .with_hint("declare it with `name := value` before use, or check the spelling")
         }),
     Expr::Call { name, args, span } => {
       for arg in args {
@@ -1097,13 +1103,14 @@ fn infer_expr_type(
                 Phase::Sema,
                 span.clone(),
                 "deref operation is allowed only in unsafe blocks",
-              ))
+              )
+              .with_hint("wrap the dereference in an `unsafe { ... }` block"))
             }
           }
           _ => Err(Diagnostic::new(
             Phase::Sema,
             span.clone(),
-            format!("deref operation on non-ptr ({})", expr_type),
+            format!("deref operation on non-pointer value of type {}", expr_type.describe()),
           )),
         },
         UnOp::Ref => Ok(TyPtr(Box::new(expr_type), true)), // locals are mutable: &x is writable
@@ -1218,7 +1225,7 @@ fn infer_expr_type(
         return Err(Diagnostic::new(
           Phase::Sema,
           span.clone(),
-          format!("Cannot apply ++ or -- to non-numeric type {:?}", t),
+          format!("Cannot apply ++ or -- to non-numeric type {}", t.describe()),
         ));
       }
       Ok(t)
@@ -1426,8 +1433,8 @@ fn infer_expr_type(
               Phase::Sema,
               Span::new(&sp.file, sp.line, sp.col),
               format!(
-                "Type mismatch for field '{}': expected {:?}, got {:?}",
-                field_name, decl_field.typ, init_type
+                "Type mismatch for field '{}': expected {}, got {}",
+                field_name, decl_field.typ.describe(), init_type.describe()
               ),
             ));
           }

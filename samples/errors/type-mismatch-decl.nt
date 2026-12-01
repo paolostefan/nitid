@@ -1,4 +1,4 @@
-// expect-contains: Type mismatch: 'x' is I32, initializer is String
+// expect-contains: Type mismatch: 'x' is i32, initializer is string
 // error raised in src/sema.rs:226
 // Explicit type and initializer must match
 

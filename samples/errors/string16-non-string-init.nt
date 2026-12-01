@@ -1,4 +1,4 @@
-// expect-contains: Type mismatch: 'x' is String16, initializer is I32
+// expect-contains: Type mismatch: 'x' is string16, initializer is i32
 // Non-string initializer for string16 variable
 
 fn main {

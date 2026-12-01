@@ -1,4 +1,4 @@
-// expect-contains: Cannot apply ++ or -- to non-numeric type String
+// expect-contains: Cannot apply ++ or -- to non-numeric type string
 
 a := "A string literal";
 

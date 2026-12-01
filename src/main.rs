@@ -1,4 +1,4 @@
-use clap::Parser;
+use clap::{Parser, Subcommand};
 /// Nitid transpiler binary entry point.
 ///
 /// Reads one or more `.nt` source files, transpiles them to C,
@@ -16,8 +16,12 @@ use std::process::Command;
   about = "Yet Another C-derived Language transpiler"
 )]
 struct Cli {
+  /// Subcommand. Without one, `nitid` transpiles the given files.
+  #[command(subcommand)]
+  command: Option<Cmd>,
+
   /// Input `.nt` source files.
-  #[arg(required = true)]
+  #[arg(value_name = "FILES")]
   files: Vec<String>,
 
   /// Directory to write generated C sources into.
@@ -41,9 +45,44 @@ struct Cli {
   output: Option<String>,
 }
 
-/// CLI entry point: parse arguments, transpile files, optionally compile and run.
-fn main() -> Result<(), String> {
+/// Subcommands that do not transpile.
+#[derive(Subcommand)]
+enum Cmd {
+  /// Type-check files and report diagnostics without emitting C.
+  Check {
+    /// `.nt` files to check.
+    #[arg(value_name = "FILES", required = true)]
+    files: Vec<String>,
+
+    /// Print machine-readable JSON diagnostics.
+    #[arg(long)]
+    json: bool,
+  },
+}
+
+/// CLI entry point: print errors without Rust's `Debug` quoting and exit non-zero.
+fn main() {
+  if let Err(message) = run() {
+    if !message.is_empty() {
+      eprintln!("{}", message);
+    }
+    std::process::exit(1);
+  }
+}
+
+/// Parse arguments, then transpile, check, or run.
+fn run() -> Result<(), String> {
   let cli = Cli::parse();
+
+  if let Some(Cmd::Check { files, json }) = cli.command {
+    return run_check(&files, json);
+  }
+
+  if cli.files.is_empty() {
+    return Err("No input files. Usage: nitid <file.nt> [--run], or nitid check <file.nt> [--json]"
+        .to_string());
+  }
+
   let c_src_dir = &cli.c_dir;
 
   // Ensure the output directory (and its `nitid/` subdirectory) exist.
@@ -59,7 +98,10 @@ fn main() -> Result<(), String> {
     let content = fs::read_to_string(file_path)
         .map_err(|e| format!("Failed to read '{}': {}", file_path, e))?;
 
-    let (program, mut c_files, cmake) = nitid::compile(file_path, &content, c_src_dir)?;
+    let (program, mut c_files, cmake) = match nitid::compile(file_path, &content, c_src_dir) {
+      Ok(result) => result,
+      Err(diagnostic) => return Err(render_diagnostic(&diagnostic)),
+    };
 
     if program.has_dangling {
       dangling_count += 1;
@@ -224,4 +266,117 @@ fn main() -> Result<(), String> {
   }
 
   Ok(())
+}
+
+// ── Diagnostics ─────────────────────────────────────────────
+
+/// Render a diagnostic with the offending source line and a caret.
+///
+/// Reads the source file named by the span, so diagnostics from imported
+/// packages point at their own file, not at the file that triggered them.
+fn render_diagnostic(d: &nitid::diagnostic::Diagnostic) -> String {
+  use std::fmt::Write as _;
+
+  let mut out = String::new();
+  let _ = writeln!(out, "error: {}", d.message);
+
+  if d.span.line > 0 {
+    let _ = writeln!(out, "  --> {}:{}:{}", d.span.file, d.span.line, d.span.col);
+    if let Ok(source) = fs::read_to_string(&d.span.file) {
+      if let Some(text) = source.lines().nth(d.span.line.saturating_sub(1)) {
+        let number = d.span.line.to_string();
+        let gutter = " ".repeat(number.len());
+        let _ = writeln!(out, "{} |", gutter);
+        let _ = writeln!(out, "{} | {}", number, text);
+        let caret = " ".repeat(d.span.col.saturating_sub(1));
+        let _ = writeln!(out, "{} | {}^", gutter, caret);
+      }
+    }
+  }
+
+  if let Some(hint) = &d.hint {
+    let _ = writeln!(out, "  = hint: {}", hint);
+  }
+  let _ = write!(out, "  = phase: {}", d.phase);
+
+  out
+}
+
+/// Check every file, printing either rendered or JSON diagnostics.
+fn run_check(files: &[String], json: bool) -> Result<(), String> {
+  let mut diagnostics = Vec::new();
+
+  for file in files {
+    let content = fs::read_to_string(file)
+        .map_err(|e| format!("Failed to read '{}': {}", file, e))?;
+    // `compile` writes nothing; the output directory only names generated files.
+    if let Err(diagnostic) = nitid::compile(file, &content, "c_src") {
+      diagnostics.push(diagnostic);
+    }
+  }
+
+  if json {
+    let items: Vec<String> = diagnostics.iter().map(diag_json).collect();
+    println!("{{\"diagnostics\":[{}]}}", items.join(","));
+  } else {
+    for diagnostic in &diagnostics {
+      eprintln!("{}", render_diagnostic(diagnostic));
+    }
+    if diagnostics.is_empty() {
+      println!("ok: {} file(s) checked", files.len());
+    }
+  }
+
+  if diagnostics.is_empty() {
+    Ok(())
+  } else {
+    Err(String::new())
+  }
+}
+
+/// One diagnostic as a JSON object. Start position only: `Span` has no end yet.
+fn diag_json(d: &nitid::diagnostic::Diagnostic) -> String {
+  let hint = match &d.hint {
+    Some(hint) => format!("\"{}\"", json_escape(hint)),
+    None => "null".to_string(),
+  };
+  format!(
+    "{{\"file\":\"{}\",\"line\":{},\"col\":{},\"phase\":\"{}\",\"message\":\"{}\",\"hint\":{}}}",
+    json_escape(&d.span.file),
+    d.span.line,
+    d.span.col,
+    d.phase,
+    json_escape(&d.message),
+    hint
+  )
+}
+
+/// Minimal JSON string escaping for the hand-written diagnostic format.
+fn json_escape(text: &str) -> String {
+  let mut out = String::with_capacity(text.len());
+  for c in text.chars() {
+    match c {
+      '"' => out.push_str("\\\""),
+      '\\' => out.push_str("\\\\"),
+      '\n' => out.push_str("\\n"),
+      '\r' => out.push_str("\\r"),
+      '\t' => out.push_str("\\t"),
+      c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+      c => out.push(c),
+    }
+  }
+  out
+}
+
+#[cfg(test)]
+mod tests {
+  use super::json_escape;
+
+  #[test]
+  fn json_escape_handles_quotes_and_controls() {
+    assert_eq!(json_escape("say \"hi\""), "say \\\"hi\\\"");
+    assert_eq!(json_escape("a\\b"), "a\\\\b");
+    assert_eq!(json_escape("line\nbreak"), "line\\nbreak");
+    assert_eq!(json_escape("\u{7}"), "\\u0007");
+  }
 }
