@@ -1,5 +1,5 @@
 #include "nitid_test.h"
-#include "../array.h"
+#include "nitid/array.h"
 
 TEST(array_from_lit_empty) {
     int32_t vals[] = {0};

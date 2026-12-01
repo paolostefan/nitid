@@ -1,5 +1,5 @@
 #include "nitid_test.h"
-#include "../string.h"
+#include "nitid/string.h"
 
 TEST(string_from_empty) {
     nitid_string s = nitid_string_from("");

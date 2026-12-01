@@ -105,6 +105,11 @@ void glUniform1f(GLint location, GLfloat v0) { glad_glUniform1f(location, v0); }
 #undef glEnableVertexAttribArray
 void glEnableVertexAttribArray(GLuint index) { glad_glEnableVertexAttribArray(index); }
 
+#undef glReadPixels
+void glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height,
+                  GLenum format, GLenum type, void *pixels) {
+  glad_glReadPixels(x, y, width, height, format, type, pixels);
+}
 
 // glShaderSource takes const char ** - Nitid can't spell that yet
 void nitid_shader_source(GLuint shader, const char *src) {
