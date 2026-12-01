@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  test:
+    name: Rust ${{ matrix.toolchain }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # `rust-version` in Cargo.toml, then the current stable.
+        toolchain: ["1.88.0", "stable"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ matrix.toolchain }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.toolchain }}
+
+      - name: Build every target
+        run: cargo build --all-targets
+
+      - name: Test every suite
+        run: cargo test --no-fail-fast
+
+      - name: Package the crate
+        if: matrix.toolchain == 'stable'
+        run: cargo publish --dry-run
+
+  runtime:
+    name: C runtime
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S runtime -B runtime/build -DBUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build runtime/build --parallel
+
+      - name: Test
+        run: ./runtime/build/tests/nitid_runtime_tests
+
+  wasm:
+    name: WASM bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: playground/package-lock.json
+
+      - name: Test the bindings natively
+        run: cargo test -p nitid-wasm
+
+      - name: Build for the browser
+        run: npx --yes wasm-pack@0.13.1 build wasm --target web --release --out-dir pkg --out-name nitid_wasm
+
+      - name: Check the size budget
+        run: |
+          size=$(stat -c%s wasm/pkg/nitid_wasm_bg.wasm)
+          echo "nitid_wasm_bg.wasm: $size bytes"
+          test "$size" -lt 512000
+
+  pages:
+    name: Docs and playground
+    runs-on: ubuntu-latest
+    needs: [test, runtime, wasm]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: playground/package-lock.json
+
+      - name: Install mdBook
+        uses: taiki-e/install-action@v2
+        with:
+          tool: mdbook@0.5.4
+
+      - name: Install playground dependencies
+        run: npm ci --prefix playground
+
+      # The book first: mdBook empties `docs/`, then the playground writes
+      # `docs/playground/` into the fresh tree.
+      - name: Build the book
+        run: mdbook build -d docs src/docs/
+
+      - name: Build the playground
+        run: npm run build --prefix playground
+
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        id: deployment
+        uses: actions/deploy-pages@v4
