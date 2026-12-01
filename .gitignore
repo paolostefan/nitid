@@ -24,3 +24,6 @@ docs/api/
 
 # Temporary stuff
 tmp/
+
+# WASM build output
+wasm/pkg/

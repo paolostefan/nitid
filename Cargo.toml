@@ -14,5 +14,10 @@ categories = ["compilers", "command-line-utilities"]
 # Generated or local-only trees that must not ship in the crate archive.
 exclude = ["docs/", "c_src/", "tmp/", ".idea/", ".vscode/"]
 
-[dependencies]
+# `clap` is used by the binary only; keeping it off the wasm target keeps
+# playground builds lean.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 clap = { version = "4", features = ["derive"] }
+
+[workspace]
+members = ["wasm"]

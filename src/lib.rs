@@ -5,8 +5,15 @@
 //! Exposes the full compilation pipeline so that tests and external
 //! tools can drive it programmatically.
 //!
-//! The exported [`compile`] and [`compile_file`] functions run the
-//! entire four-phase pipeline:
+  //! Two entry points cover both callers:
+//!
+//! * [`compile`] runs lex → parse → import resolution → sema → codegen and
+//!   resolves packages from the filesystem.
+//! * [`compile_source`] runs the same pipeline on a single in-memory source,
+//!   never touching the filesystem. It rejects `import` with a diagnostic and
+//!   is what the WASM playground and other embedders use.
+//!
+//! Phase by phase:
 //!
 //! 1. **Lex**   — [`lexer::Lexer`] tokenizes the source.
 //! 2. **Parse** — [`parser::Parser`] builds an AST.
@@ -14,12 +21,10 @@
 //! 4. **Codegen** — [`codegen::Codegen`] emits C source + CMake.
 //!
 //! # Limitations
-//! * Import resolution is declared in the grammar but **not implemented**.
-//! * The semantic analyzer does **not** enforce
-//!   no-implicit-casts or no-uninitialized-variables in practice
-//!   (it issues warnings but does not reject the program).
 //! * Memory management, race-condition prevention, and buffer-overflow
-//!   protection are **not** implemented.
+//!   protection are **not** implemented; pointers and `unsafe` behave like C.
+//! * `Span` carries a start position only, so diagnostics have no end
+//!   position and the JSON form exposes none.
 use crate::ast::{FnDecl, Program, Span};
 use crate::diagnostic::{Diagnostic, Phase};
 use std::collections::HashMap;
@@ -420,8 +425,8 @@ pub fn merge_contexts(contexts: &[PackageContext]) -> PackageContext {
 /// * `c_src_dir` — output directory for generated C files.
 ///
 /// # Returns
-/// `(Program, Vec<CFile>, cmake_project_string)` on success,
-/// or a human-readable error message.
+/// `(Program, Vec<CFile>, cmake_project_string)` on success, or the first
+/// [`Diagnostic`] that stopped the pipeline.
 pub fn compile(
   path: &str,
   content: &str,
@@ -439,6 +444,44 @@ pub fn compile(
     }
   }
 
+  lower(program, imports, c_src_dir)
+}
+
+/// Compile one in-memory source without touching the filesystem.
+///
+/// Same pipeline as [`compile`], except that imports are not resolved: a
+/// source declaring `import` is rejected with an import-phase [`Diagnostic`].
+/// Intended for embedders with no filesystem, such as the WASM playground.
+pub fn compile_source(
+  path: &str,
+  content: &str,
+) -> Result<(Program, Vec<codegen::CFile>, String), Diagnostic> {
+  let program = parser::Parser::parse(content, path)?;
+
+  if let Some(imp) = program.imports.first() {
+    return Err(Diagnostic::new(
+      Phase::Import,
+      Span::new(&imp.span.file, imp.span.line, imp.span.col),
+      format!(
+        "imports are not available in single-file mode (found `import {}`)",
+        imp.name
+      ),
+    )
+    .with_hint("remove the import, or run the `nitid` CLI where packages resolve on disk"));
+  }
+
+  lower(program, HashMap::new(), "c_src")
+}
+
+/// The back half of the pipeline: sema, codegen, headers, CMake.
+///
+/// Split out of [`compile`] so an in-memory caller can reuse it after
+/// resolving imports itself. [`compile_source`] passes an empty map.
+fn lower(
+  mut program: Program,
+  imports: HashMap<String, Vec<Program>>,
+  c_src_dir: &str,
+) -> Result<(Program, Vec<codegen::CFile>, String), Diagnostic> {
   // Build a per-package context map.
   let pkg_contexts: HashMap<String, PackageContext> = imports
       .iter()
