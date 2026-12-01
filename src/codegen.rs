@@ -163,38 +163,27 @@ impl Codegen {
       }
     }
 
-    // Pass 0: collect struct and enum definitions.
+    // Pass 0: collect struct and enum definitions. Without the struct branch
+    // no `typedef struct` is emitted for the main package, and every program
+    // that names a struct fails to compile as C.
     for decl in &program.decls {
       match decl {
+        Decl::StructDecl(s) => {
+          self.struct_names.insert(s.name.clone());
+          self.struct_defs.push((
+            s.name.clone(),
+            s.fields.clone(),
+            s.packed,
+            s.align,
+            s.is_opaque,
+          ));
+        }
         Decl::EnumDecl(e) => {
           self.enum_defs.push((e.name.clone(), e.variants.clone()));
         }
         _ => {}
       }
     }
-    //
-    // for (struct_name, fields) in struct_defs {
-    //   self.struct_names.insert(struct_name.clone());
-    //
-    //   let mut s_fields: Vec<StructField> = Vec::new();
-    //
-    //   for f in fields {
-    //     let (f_name, f_type) = f;
-    //     s_fields.push(StructField {
-    //       name: f_name.clone(),
-    //       typ: f_type.clone(),
-    //       span: Span::new("unknown", 0, 0), // FIXME this is not so nice
-    //     });
-    //   }
-    //
-    //   self.struct_defs.push((
-    //     struct_name.clone(),
-    //     s_fields,
-    //     false, // TODO: packed?
-    //     None, // TODO: align?
-    //     false, // TODO: is opaque?
-    //   ));
-    // }
 
     // Pass 1: collect all function and method signatures.
     for decl in &program.decls {
