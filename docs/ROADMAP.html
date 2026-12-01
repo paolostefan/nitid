@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c7b2a410.js";
+            window.path_to_searchindex_js = "searchindex-e7bf2169.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -305,16 +305,16 @@ build without running it locally. Runs alongside v0.2 and lands before v0.3. Add
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Phase</th><th>Deliverable</th><th>Done when</th></tr>
+<tr><th>Phase</th><th>Status</th><th>Deliverable</th><th>Done when</th></tr>
 </thead>
 <tbody>
-<tr><td>A</td><td>Repo hygiene: <code>LICENSE</code> (MIT), <code>Cargo.toml</code> metadata (<code>license</code>, <code>repository</code>, <code>description</code>, <code>readme</code>, <code>keywords</code>, <code>categories</code>, <code>rust-version</code>), <code>CHANGELOG.md</code>, <code>CONTRIBUTING.md</code>, updated CI convention in <code>AGENTS.md</code></td><td><code>cargo publish --dry-run</code> passes; <code>cargo install --path .</code> gives a working <code>nitid</code></td></tr>
-<tr><td>B</td><td>Diagnostics: human wording for types (no <code>TyPtr(U8, true)</code>), source line + caret + <code>hint:</code> in the CLI renderer, <code>nitid check &lt;file&gt; [--json]</code></td><td>errors suite green; JSON spans consumable without scraping; no <code>Debug</code> formatting in user output</td></tr>
-<tr><td>C</td><td>In-memory entry point: <code>pub fn compile_source(path, content)</code> in <code>lib.rs</code>, rejects <code>import</code> with a clear diagnostic, never touches the filesystem</td><td><code>hello.nt</code> through <code>compile_source</code> emits the same C as <code>compile</code>; import case covered by a test</td></tr>
-<tr><td>D</td><td><code>wasm/</code> crate: <code>wasm-bindgen</code> + <code>serde_json</code>, <code>transpile(src) -&gt; String</code> returning <code>{ c_files, diagnostics }</code></td><td><code>wasm-pack build</code> artifact under 500 KB; built in CI</td></tr>
-<tr><td>E</td><td><code>playground/</code>: Vite + CodeMirror 6, split view (Nitid / generated C + <code>CMakeLists.txt</code>), example dropdown from <code>samples/</code>, diagnostics strip, share link via compressed URL fragment; published under <code>docs/playground/</code></td><td>works on a phone viewport; playground keyword list guarded against the lexer tables like the TextMate grammar</td></tr>
-<tr><td>F</td><td>CI: four jobs — <code>cargo test --no-fail-fast</code> + build, CMake runtime tests, wasm build, docs + playground deploy to GitHub Pages</td><td>a failing suite blocks merge; Pages deploy needs no secrets</td></tr>
-<tr><td>G</td><td>Showcase: <code>examples/</code> gallery separate from the <code>samples/</code> test corpus, README top with install line, playground link, sample, fire GIF and GL screenshot, CI and crates.io badges</td><td>README alone is enough to try Nitid end to end</td></tr>
+<tr><td>A</td><td>✅ done</td><td>Repo hygiene: <code>LICENSE</code> (MIT), <code>Cargo.toml</code> metadata (<code>license</code>, <code>repository</code>, <code>description</code>, <code>readme</code>, <code>keywords</code>, <code>categories</code>, <code>rust-version</code>), <code>CHANGELOG.md</code>, <code>CONTRIBUTING.md</code>, updated CI convention in <code>AGENTS.md</code></td><td><code>cargo publish --dry-run</code> passes; <code>cargo install --path .</code> gives a working <code>nitid</code></td></tr>
+<tr><td>B</td><td>✅ done</td><td>Diagnostics: human wording for types (no <code>TyPtr(U8, true)</code>), source line + caret + <code>hint:</code> in the CLI renderer, <code>nitid check &lt;file&gt; [--json]</code></td><td>errors suite green; JSON spans consumable without scraping; no <code>Debug</code> formatting in user output</td></tr>
+<tr><td>C</td><td>planned</td><td>In-memory entry point: <code>pub fn compile_source(path, content)</code> in <code>lib.rs</code>, rejects <code>import</code> with a clear diagnostic, never touches the filesystem</td><td><code>hello.nt</code> through <code>compile_source</code> emits the same C as <code>compile</code>; import case covered by a test</td></tr>
+<tr><td>D</td><td>planned</td><td><code>wasm/</code> crate: <code>wasm-bindgen</code> + <code>serde_json</code>, <code>transpile(src) -&gt; String</code> returning <code>{ c_files, diagnostics }</code></td><td><code>wasm-pack build</code> artifact under 500 KB; built in CI</td></tr>
+<tr><td>E</td><td>planned</td><td><code>playground/</code>: Vite + CodeMirror 6, split view (Nitid / generated C + <code>CMakeLists.txt</code>), example dropdown from <code>samples/</code>, diagnostics strip, share link via compressed URL fragment; published under <code>docs/playground/</code></td><td>works on a phone viewport; playground keyword list guarded against the lexer tables like the TextMate grammar</td></tr>
+<tr><td>F</td><td>planned</td><td>CI: four jobs — <code>cargo test --no-fail-fast</code> + build, CMake runtime tests, wasm build, docs + playground deploy to GitHub Pages</td><td>a failing suite blocks merge; Pages deploy needs no secrets</td></tr>
+<tr><td>G</td><td>planned</td><td>Showcase: <code>examples/</code> gallery separate from the <code>samples/</code> test corpus, README top with install line, playground link, sample, fire GIF and GL screenshot, CI and crates.io badges</td><td>README alone is enough to try Nitid end to end</td></tr>
 </tbody>
 </table>
 </div>
