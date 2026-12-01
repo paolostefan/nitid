@@ -1,0 +1,395 @@
+:root {
+  color-scheme: dark;
+  --bg: #0d1117;
+  --bg-raised: #161b22;
+  --bg-sunken: #010409;
+  --border: #30363d;
+  --text: #e6edf3;
+  --text-dim: #8b949e;
+  --accent: #58a6ff;
+  --accent-strong: #1f6feb;
+  --ok: #3fb950;
+  --error: #f85149;
+  --error-bg: #2d1214;
+  --warn: #d29922;
+  --radius: 8px;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Top bar ─────────────────────────────────────────────── */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--accent-strong), #8957e5);
+  color: #fff;
+  font-family: var(--mono);
+  font-weight: 700;
+  font-size: 20px;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.tagline {
+  margin: 1px 0 0;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+select,
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
+select {
+  max-width: 190px;
+  cursor: pointer;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover,
+select:hover {
+  border-color: var(--accent);
+}
+
+button:focus-visible,
+select:focus-visible,
+.output:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button.ghost {
+  background: transparent;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+/* ── Workspace ───────────────────────────────────────────── */
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.pane-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  min-height: 38px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.pane-bar h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.filename {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-left: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tabs button {
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 4px 9px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-dim);
+}
+
+.tabs button[aria-selected="true"] {
+  color: var(--text);
+  background: var(--bg-sunken);
+  border-color: var(--border);
+}
+
+.pane-bar .ghost {
+  margin-left: auto;
+}
+
+/* ── Editor ──────────────────────────────────────────────── */
+
+.editor {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor .cm-editor {
+  height: 100%;
+  font-size: 14px;
+}
+
+.editor .cm-scroller {
+  font-family: var(--mono);
+  line-height: 1.6;
+  overflow: auto;
+}
+
+.editor .cm-focused {
+  outline: none;
+}
+
+/* ── Output ──────────────────────────────────────────────── */
+
+.output {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  background: var(--bg-sunken);
+  color: #c9d1d9;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  tab-size: 2;
+  white-space: pre;
+  outline: none;
+}
+
+.output.is-empty {
+  color: var(--text-dim);
+  font-family: var(--sans);
+  font-size: 14px;
+}
+
+/* ── Status bar ──────────────────────────────────────────── */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  min-height: 34px;
+  background: var(--bg-raised);
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.diagnostics {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  min-width: 0;
+  flex: 1;
+}
+
+.diagnostics[hidden] {
+  display: none;
+}
+
+.diagnostics.error {
+  color: var(--error);
+}
+
+.diagnostics .where {
+  font-family: var(--mono);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.diagnostics .message {
+  font-weight: 600;
+}
+
+.diagnostics .hint {
+  color: var(--text-dim);
+}
+
+.statusmeta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.statusmeta .ok {
+  color: var(--ok);
+}
+
+.statusmeta .error {
+  color: var(--error);
+}
+
+.version {
+  font-family: var(--mono);
+}
+
+/* ── Toast ───────────────────────────────────────────────── */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 54px;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  background: var(--accent-strong);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 13px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
+  z-index: 10;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* ── Phone viewport ──────────────────────────────────────── */
+
+@media (max-width: 760px) {
+  body {
+    overflow: auto;
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .topbar {
+    padding: 8px 12px;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(46dvh, 1fr) minmax(38dvh, 1fr);
+    flex: none;
+    height: auto;
+  }
+
+  .pane {
+    min-height: 0;
+  }
+
+  .statusbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+  }
+
+  .statusmeta {
+    margin-left: 0;
+  }
+}

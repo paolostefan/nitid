@@ -1,0 +1,27 @@
+{
+  "name": "nitid-playground",
+  "private": true,
+  "type": "module",
+  "version": "0.2.5",
+  "description": "Browser playground for the Nitid transpiler, powered by the real WASM compiler",
+  "scripts": {
+    "build:wasm": "npx --yes wasm-pack@0.13.1 build ../wasm --target web --release --out-dir pkg --out-name nitid_wasm",
+    "build:examples": "node scripts/build-examples.mjs",
+    "predev": "npm run build:examples",
+    "dev": "vite",
+    "build": "npm run build:wasm && npm run build:examples && vite build",
+    "preview": "vite preview",
+    "build:assets": "npm run build:examples && vite build"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.6.0",
+    "@codemirror/language": "^6.10.0",
+    "@codemirror/state": "^6.4.0",
+    "@codemirror/view": "^6.28.0",
+    "@lezer/highlight": "^1.2.0",
+    "codemirror": "^6.0.1"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

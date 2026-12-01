@@ -27,3 +27,8 @@ tmp/
 
 # WASM build output
 wasm/pkg/
+
+# Playground
+playground/node_modules/
+playground/src/examples.json
+playground/.vite/

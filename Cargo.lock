@@ -139,6 +139,7 @@ name = "nitid"
 version = "0.2.5"
 dependencies = [
  "clap",
+ "serde_json",
 ]
 
 [[package]]
