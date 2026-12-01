@@ -41,7 +41,7 @@ impl Span {
 ///
 /// Fields
 /// * `package` — declared package name (defaults to `"main"`).
-/// * `imports` — `import` statements (parsed but **not yet resolved**).
+/// * `imports` — `import` statements, resolved later by `lib::load_imports`.
 /// * `decls` — top-level function and variable declarations.
 /// * `has_dangling` — `true` when statements appear outside any `fn` block
 ///   (the transpiler wraps them in an implicit `main`).
