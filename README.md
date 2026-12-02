@@ -77,7 +77,8 @@ printf("area: %f\n", c.area());
 
 ## What Nitid gives you
 
-- **Packages and imports** — `package main;` and `import gfx as g;` instead of `#include`.
+- **Packages and imports** — `package main;` and `import gfx as g;` instead of `#include`. The bundled `sdl`, `gl` and
+  `gfx` packages ship with the compiler.
 - **A real type system** — fixed-width integers (`i8`–`i128`, `u8`–`u128`), `f32`/`f64`, `bool`, UTF-8/16/32 strings.
 - **No implicit casts, no uninitialized variables** — both are compile errors, with a hint.
 - **UTF-8 strings by default** — concatenation, comparison, code-point indexing, `string16`/`string32` for the rest.
@@ -95,13 +96,19 @@ See the [roadmap](https://paolostefan.github.io/nitid/ROADMAP.html) for what is 
 | File | What it shows |
 |------|---------------|
 | [`examples/hello.nt`](examples/hello.nt) | top-level `main`, loops, `printf` |
-| [`examples/fire.nt`](examples/fire.nt) | CPU framebuffer, LCG noise, SDL3 streaming texture |
-| [`examples/gl_triangle.nt`](examples/gl_triangle.nt) | OpenGL 2.1, GLSL shaders from Nitid strings, glad shim |
+| [`examples/fire.nt`](examples/fire.nt) | CPU fire through `gfx.Canvas`, LCG noise, SDL3 streaming texture |
+| [`examples/gfx_input.nt`](examples/gfx_input.nt) | `fill`, `fill_rect`, `blit`, keyboard, mouse and vsync |
+| [`examples/gl_triangle.nt`](examples/gl_triangle.nt) | OpenGL 2.1, shaders loaded from files, vsync, mouse uniform |
 
 ```bash
 cargo run -- examples/fire.nt --run          # SDL3 needed
+cargo run -- examples/gfx_input.nt --run     # SDL3 needed
 cargo run -- examples/gl_triangle.nt --run   # SDL3 + OpenGL needed
 ```
+
+On Linux install the SDL3 development package first (for example `libsdl3-dev` or your distribution's equivalent).
+On macOS use `brew install sdl3`. On Windows point CMake at an SDL3 SDK; the generated `CMakeLists.txt` links the
+`SDL3` target by name.
 
 ![Gradient triangle rendered with OpenGL](assets/gl-triangle.png)
 

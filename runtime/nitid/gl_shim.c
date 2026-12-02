@@ -67,6 +67,11 @@ void glGetShaderiv(GLuint shader, GLenum pname, GLint *params) {
     glad_glGetShaderiv(shader, pname, params);
 }
 
+#undef glGetShaderInfoLog
+void glGetShaderInfoLog(GLuint shader, GLsizei bufSize, GLsizei *length, GLchar *infoLog) {
+    glad_glGetShaderInfoLog(shader, bufSize, length, infoLog);
+}
+
 #undef glCreateProgram
 GLuint glCreateProgram(void) { return glad_glCreateProgram(); }
 
@@ -84,6 +89,11 @@ void glLinkProgram(GLuint program) { glad_glLinkProgram(program); }
 #undef glGetProgramiv
 void glGetProgramiv(GLuint program, GLenum pname, GLint *params) {
     glad_glGetProgramiv(program, pname, params);
+}
+
+#undef glGetProgramInfoLog
+void glGetProgramInfoLog(GLuint program, GLsizei bufSize, GLsizei *length, GLchar *infoLog) {
+    glad_glGetProgramInfoLog(program, bufSize, length, infoLog);
 }
 
 #undef glUseProgram
@@ -114,4 +124,19 @@ void glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height,
 // glShaderSource takes const char ** - Nitid can't spell that yet
 void nitid_shader_source(GLuint shader, const char *src) {
   glad_glShaderSource(shader, 1, &src, NULL);
+}
+
+// Load a shader from disk and hand it to glShaderSource. SDL owns the read;
+// the buffer must stay alive until the source call returns.
+int nitid_load_shader_file(GLuint shader, const char *path) {
+  size_t size = 0;
+  void *data = SDL_LoadFile(path, &size);
+  if (!data) {
+    return 0;
+  }
+  const char *src = (const char *)data;
+  glad_glShaderSource(shader, 1, &src, NULL);
+  SDL_free(data);
+  (void)size;
+  return 1;
 }

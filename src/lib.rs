@@ -54,6 +54,9 @@ pub mod sema;
 /// Type definitions and mapping to C types.
 pub mod types;
 
+/// Bundled standard-library package sources.
+pub mod stdlib;
+
 /// Simplified function signature for cross-file resolution.
 #[derive(Debug, Clone)]
 pub struct FunctionSig {
@@ -189,24 +192,73 @@ fn collect_nt_files(dir: &Path) -> Result<Vec<std::path::PathBuf>, Diagnostic> {
 /// Search order:
 /// 1. same dir as the importing file
 /// 2. parent dir of the importing file
-/// 3. None (not found)
-fn resolve_package_dir(importing_file: &str, package_name: &str) -> Option<std::path::PathBuf> {
-  let importing_dir = Path::new(importing_file).parent()?;
+/// 3. `NITID_STDLIB` (a directory that contains package directories)
+/// 4. the repository `stdlib/` tree
+/// 5. bundled package sources materialised into a cache directory
+///
+/// Local packages win over bundled ones, so a project can shadow a shipped
+/// package with its own copy.
+///
+/// The `Err` case is a cache-write failure for a bundled package. It carries a
+/// readable reason so the caller can report it instead of pretending the
+/// package does not exist.
+fn resolve_package_dir(
+  importing_file: &str,
+  package_name: &str,
+) -> Result<Option<std::path::PathBuf>, String> {
+  let Some(importing_dir) = Path::new(importing_file).parent() else {
+    return Ok(None);
+  };
 
   // Search 1: sibling directory
   let candidate = importing_dir.join(package_name);
   if candidate.is_dir() && has_nt_files(&candidate) {
-    return Some(candidate);
+    return Ok(Some(candidate));
   }
 
   // Search 2: parent directory
-  let parent = importing_dir.parent()?;
-  let candidate = parent.join(package_name);
-  if candidate.is_dir() && has_nt_files(&candidate) {
-    return Some(candidate);
+  if let Some(parent) = importing_dir.parent() {
+    let candidate = parent.join(package_name);
+    if candidate.is_dir() && has_nt_files(&candidate) {
+      return Ok(Some(candidate));
+    }
   }
 
-  None
+  // Search 3: explicit standard-library root.
+  if let Some(root) = std::env::var_os("NITID_STDLIB") {
+    if let Some(found) = package_in_root(Path::new(&root), package_name) {
+      return Ok(Some(found));
+    }
+  }
+
+  // Search 4: repository checkout used for development and tests.
+  let repo_stdlib = Path::new(env!("CARGO_MANIFEST_DIR")).join("stdlib");
+  if let Some(found) = package_in_root(&repo_stdlib, package_name) {
+    return Ok(Some(found));
+  }
+
+  // Search 5: sources embedded in the compiler binary.
+  if stdlib::has_package(package_name) {
+    let root = stdlib::materialize_embedded_stdlib().map_err(|reason| {
+      format!(
+        "could not materialise bundled package '{}': {}",
+        package_name, reason
+      )
+    })?;
+    return Ok(package_in_root(&root, package_name));
+  }
+
+  Ok(None)
+}
+
+/// Return `root/package_name` when it is a directory with `.nt` files.
+fn package_in_root(root: &Path, package_name: &str) -> Option<std::path::PathBuf> {
+  let candidate = root.join(package_name);
+  if candidate.is_dir() && has_nt_files(&candidate) {
+    Some(candidate)
+  } else {
+    None
+  }
 }
 
 /// Check if a directory contains any `.nt` files.
@@ -253,13 +305,21 @@ fn load_package(
       ));
     }
 
-    let pkg_dir = resolve_package_dir(&program.file, &imp.name).ok_or_else(|| {
-      Diagnostic::new(
-        Phase::Import,
-        Span::new(&imp.span.file, imp.span.line, imp.span.col),
-        format!("could not find package '{}'", imp.name),
-      )
-    })?;
+    let pkg_dir = resolve_package_dir(&program.file, &imp.name)
+      .map_err(|reason| {
+        Diagnostic::new(
+          Phase::Import,
+          Span::new(&imp.span.file, imp.span.line, imp.span.col),
+          reason,
+        )
+      })?
+      .ok_or_else(|| {
+        Diagnostic::new(
+          Phase::Import,
+          Span::new(&imp.span.file, imp.span.line, imp.span.col),
+          format!("could not find package '{}'", imp.name),
+        )
+      })?;
 
     let programs = parse_package_dir(&pkg_dir, &imp.name)?;
     imported.insert(key.clone(), programs.clone());
@@ -298,16 +358,24 @@ fn load_imports_inner(
       ));
     }
 
-    let pkg_dir = resolve_package_dir(&program.file, &imp.name).ok_or_else(|| {
-      Diagnostic::new(
-        Phase::Import,
-        Span::new(&imp.span.file, imp.span.line, imp.span.col),
-        format!(
-          "Could not find package '{}' (no directory named '{}' found)",
-          imp.name, imp.name
-        ),
-      )
-    })?;
+    let pkg_dir = resolve_package_dir(&program.file, &imp.name)
+      .map_err(|reason| {
+        Diagnostic::new(
+          Phase::Import,
+          Span::new(&imp.span.file, imp.span.line, imp.span.col),
+          reason,
+        )
+      })?
+      .ok_or_else(|| {
+        Diagnostic::new(
+          Phase::Import,
+          Span::new(&imp.span.file, imp.span.line, imp.span.col),
+          format!(
+            "Could not find package '{}' (no directory named '{}' found)",
+            imp.name, imp.name
+          ),
+        )
+      })?;
 
     let programs = parse_package_dir(&pkg_dir, &imp.name)?;
     eprintln!(

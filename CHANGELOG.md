@@ -4,6 +4,27 @@ All notable changes to Nitid are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.7] - 2026-12-02
+
+### Added
+
+- Bundled flat packages `sdl`, `gl` and `gfx`, resolved from a local package first, then `NITID_STDLIB`, the repository
+  `stdlib/` tree and finally embedded sources materialised into a per-version cache.
+- `gfx.Canvas`: `set_pixel`, `get_pixel`, `fill`, `fill_rect`, `blit`, `present`, vsync, polling and event-field
+  helpers.
+- `gfx.Window`: SDL3 window plus OpenGL context creation, swap and swap-interval helpers.
+- `gfx.Shader`: vertex/fragment GLSL loaded from files, compile/link diagnostics, uniforms and cleanup.
+- `sdl` and `gl` raw wrapper packages, including `nitid_load_shader_file` and SDL event access shims.
+- `examples/gfx_input.nt`: software framebuffer, `fill`/`fill_rect`/`blit`, keyboard, mouse and vsync.
+- `examples/shaders/triangle.vert` and `.frag`, used by `examples/gl_triangle.nt`.
+- `tests/stdlib.rs`: embedded materialisation, bundled imports and local-package shadowing.
+
+### Changed
+
+- `examples/fire.nt` now uses `gfx.Canvas` instead of a private SDL wrapper.
+- `examples/gl_triangle.nt` loads shaders from files, enables vsync and moves the triangle with the mouse.
+- README gallery and roadmap statuses cover the bundled packages and the input/vsync demo.
+
 ## [0.2.6] - 2026-12-01
 
 ### Added

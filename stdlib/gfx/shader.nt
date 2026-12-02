@@ -1,0 +1,102 @@
+package gfx;
+
+import gl;
+
+struct Shader {
+  program: u32;
+}
+
+impl Shader {
+  fn print_shader_log(u32 shader) {
+    fixed u8 log[1024];
+    i32 length = 0;
+    gl.get_shader_info_log(shader, 1024, &length, &log[0]);
+    printf("Shader error: %s\n", &log[0]);
+  }
+
+  fn print_program_log(u32 program) {
+    fixed u8 log[1024];
+    i32 length = 0;
+    gl.get_program_info_log(program, 1024, &length, &log[0]);
+    printf("Program error: %s\n", &log[0]);
+  }
+
+  fn compile(u32 shader_type, u8 *path) -> u32 {
+    u32 shader = gl.create_shader(shader_type);
+    if (shader == 0) {
+      printf("Could not create shader\n");
+      return 0;
+    }
+
+    if (!gl.load_shader_file(shader, path)) {
+      printf("Could not read shader file: %s\n", path);
+      gl.delete_shader(shader);
+      return 0;
+    }
+
+    gl.compile_shader(shader);
+
+    i32 ok = 0;
+    gl.get_shader_iv(shader, 0x8B81, &ok); // GL_COMPILE_STATUS
+    if (ok == 0) {
+      self.print_shader_log(shader);
+      gl.delete_shader(shader);
+      return 0;
+    }
+    return shader;
+  }
+
+  fn load(u8 *vertex_path, u8 *fragment_path) -> bool {
+    u32 vertex = self.compile(0x8B31, vertex_path); // GL_VERTEX_SHADER
+    if (vertex == 0) {
+      return false;
+    }
+
+    u32 fragment = self.compile(0x8B30, fragment_path); // GL_FRAGMENT_SHADER
+    if (fragment == 0) {
+      gl.delete_shader(vertex);
+      return false;
+    }
+
+    u32 program = gl.create_program();
+    gl.attach_shader(program, vertex);
+    gl.attach_shader(program, fragment);
+    gl.bind_attrib_location(program, 0, "pos");
+    gl.bind_attrib_location(program, 1, "col");
+    gl.link_program(program);
+
+    i32 linked = 0;
+    gl.get_program_iv(program, 0x8B82, &linked); // GL_LINK_STATUS
+
+    gl.delete_shader(vertex);
+    gl.delete_shader(fragment);
+
+    if (linked == 0) {
+      self.print_program_log(program);
+      gl.delete_program(program);
+      return false;
+    }
+
+    self.program = program;
+    return true;
+  }
+
+  fn use() {
+    gl.use_program(self.program);
+  }
+
+  fn uniform_location(u8 *name) -> int {
+    return gl.get_uniform_location(self.program, name);
+  }
+
+  fn uniform1f(int location, f32 value) {
+    gl.uniform1f(location, value);
+  }
+
+  fn destroy() {
+    if (self.program != 0) {
+      gl.delete_program(self.program);
+      self.program = 0;
+    }
+  }
+}

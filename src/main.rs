@@ -167,6 +167,10 @@ fn run() -> Result<(), String> {
       format!("{}/glad/gl_shim.c", c_src_dir),
     ),
     (
+      proj_root.join("runtime/nitid/sdl_event.c"),
+      format!("{}/nitid/sdl_event.c", c_src_dir),
+    ),
+    (
       proj_root.join("runtime/nitid/string.c"),
       format!("{}/nitid/string.c", c_src_dir),
     ),

@@ -1,0 +1,36 @@
+package main;
+
+// Compile-only coverage for the bundled flat packages. The normal sample suite
+// runs this through the full pipeline; it never links or opens a window.
+import sdl;
+import gl;
+import gfx;
+
+sdl.SdlEvent event = sdl.SdlEvent{ type_field: 0, reserved: 0, timestamp: 0, padding: {0} };
+gfx.Canvas canvas;
+gfx.Window window;
+gfx.Shader shader = gfx.Shader{ program: 0 };
+
+printf("bundled stdlib smoke\n");
+
+if (sdl.poll_event(&event)) {
+  printf("event type: %u\n", sdl.event_type(&event));
+}
+
+gl.load();
+
+if (canvas.init(64, 64)) {
+  canvas.fill(0xFF102030);
+  canvas.fill_rect(8, 8, 16, 16, 0xFFFF0000);
+  canvas.set_pixel(1, 1, 0xFFFFFFFF);
+  printf("pixel: %u\n", canvas.get_pixel(1, 1));
+  canvas.present();
+  canvas.shutdown();
+}
+
+window.open("Nitid", 64, 64, 0x00000002);
+if (window.is_open()) {
+  window.close();
+}
+
+printf("shader handles: %d\n", shader.uniform_location("uTime"));

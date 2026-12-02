@@ -3,28 +3,11 @@
 //   cargo run -- examples/fire.nt --run
 //
 // A heat buffer is seeded at the bottom row and propagated upwards with a
-// little random decay; a 256-entry palette turns heat into colour. No OpenGL,
-// no shaders: just a byte buffer, an LCG and a streaming texture.
+// little random decay; a 256-entry palette turns heat into colour. The
+// framebuffer helpers come from the bundled `gfx` package.
 
-link_lib "SDL3";
+import gfx;
 
-struct SDL_Event {
-  type_field: u32;
-  reserved: u32;
-  timestamp: u64;
-  padding: fixed u8[112];
-};
-
-extern "C" fn SDL_Init(u32 flags) -> bool;
-extern "C" fn SDL_Quit();
-extern "C" fn SDL_GetError() -> u8 *;
-extern "C" fn SDL_CreateWindowAndRenderer(u8 *title, int w, int h, u64 flags, void *win, void *renderer) -> bool;
-extern "C" fn SDL_CreateTexture(void *renderer, u32 format, int access, int w, int h) -> void *;
-extern "C" fn SDL_UpdateTexture(void *texture, void *rect, void *pixels, int pitch) -> int;
-extern "C" fn SDL_RenderTexture(void *renderer, void *texture, void *src, void *dst) -> bool;
-extern "C" fn SDL_RenderPresent(void *renderer);
-extern "C" fn SDL_PollEvent(SDL_Event *event) -> bool;
-extern "C" fn SDL_Delay(u32 ms);
 extern "C" fn malloc(u64 size) -> void *;
 extern "C" fn free(void *p);
 
@@ -91,29 +74,21 @@ fn paint(u32 *framebuffer, u8 *fire, u32 *pal, int w, int h) {
 }
 
 fn main() -> int {
-  int w = 320;
-  int h = 240;
-
-  if (!SDL_Init(0x20)) {  // SDL_INIT_VIDEO
-    printf("SDL_Init failed: %s\n", SDL_GetError());
+  gfx.Canvas canvas;
+  if (!canvas.init(320, 240)) {
+    printf("Canvas init failed\n");
     return 1;
   }
+  canvas.set_vsync(true);
 
-  mut void *win = nil;
-  mut void *renderer = nil;
-  if (!SDL_CreateWindowAndRenderer("Nitid fire", w * 2, h * 2, 0x20, &win, &renderer)) {
-    printf("Window creation failed: %s\n", SDL_GetError());
-    SDL_Quit();
-    return 1;
-  }
+  int w = canvas.width;
+  int h = canvas.height;
 
-  void *texture = SDL_CreateTexture(renderer, 0x16362004, 1, w, h); // ARGB8888, streaming
-  u32 *framebuffer = malloc(w * h * 4);
   u8 *fire = malloc(w * h);
   u32 *pal = malloc(256 * 4);
-  if (texture == nil || framebuffer == nil || fire == nil || pal == nil) {
+  if (fire == nil || pal == nil) {
     printf("Allocation failed\n");
-    SDL_Quit();
+    canvas.shutdown();
     return 1;
   }
 
@@ -123,29 +98,16 @@ fn main() -> int {
   build_palette(pal);
 
   u32 state = 0x9E3779B9;
-  SDL_Event event = SDL_Event{ type_field: 0, reserved: 0, timestamp: 0, padding: {0} };
 
-  running := true;
-  while (running) {
+  while (canvas.handle_events()) {
     seed_bottom_row(fire, w, h, &state);
     step_fire(fire, w, h, &state);
-    paint(framebuffer, fire, pal, w, h);
-
-    SDL_UpdateTexture(texture, nil, framebuffer, w * 4);
-    SDL_RenderTexture(renderer, texture, nil, nil);
-    SDL_RenderPresent(renderer);
-
-    while (SDL_PollEvent(&event)) {
-      if (event.type_field == 0x100) {  // SDL_EVENT_QUIT
-        running = false;
-      }
-    }
-    SDL_Delay(16);
+    paint(canvas.framebuffer, fire, pal, w, h);
+    canvas.present();
   }
 
   free(pal);
   free(fire);
-  free(framebuffer);
-  SDL_Quit();
+  canvas.shutdown();
   return 0;
 }

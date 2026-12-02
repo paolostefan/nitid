@@ -1,6 +1,6 @@
 [package]
 name = "nitid"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2024"
 rust-version = "1.88"
 description = "A C-derived language that transpiles to readable C, with packages, UTF strings and no implicit casts"

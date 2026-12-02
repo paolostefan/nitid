@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-345506b7.js";
+            window.path_to_searchindex_js = "../searchindex-ce7e753f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b8c01391.js"></script>
@@ -234,11 +234,41 @@ source is irrelevant (C99 would reject a call that precedes its prototype).</li>
 <li><strong>Qualified calls work anywhere an expression is expected</strong>, including inside a variable initializer
 (<code>void *win = g.window_open(...)</code>), not only as a bare statement.</li>
 </ul>
-<p>⚠️ <strong>Imported struct types cannot be named.</strong> <code>gfx.Window w = ...;</code> and <code>w := gfx.Window{ ... };</code> are parse errors
-(<code>Expected Semicolon, found Ident("w")</code> / <code>Expected Semicolon, found LBrace</code>), and there is no plain <code>type</code> alias to
-work around it — only <code>fn</code>-pointer aliases exist. The cross-package surface therefore has to stay at <code>void *</code> handles
-and free functions; a struct wrapper is usable only inside its own package. See
-<a href="21.module-layout.html">Modules</a>.</p>
+<p>Imported struct types can be named with the package qualifier:</p>
+<pre><code class="language-nitid">import gfx;
+gfx.Window window;
+gfx.Canvas canvas;
+</code></pre>
+<p>The qualifier is resolved while parsing the type, so the imported struct’s fields and methods are available normally.
+See <a href="21.module-layout.html">Modules</a> for how the package directory is found.</p>
+<h3 id="bundled-packages"><a class="header" href="#bundled-packages">Bundled packages</a></h3>
+<p>Nitid ships three flat packages for the graphics stack:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Package</th><th>Layer</th><th>Contents</th></tr>
+</thead>
+<tbody>
+<tr><td><code>sdl</code></td><td>raw</td><td>SDL3 lifecycle, window/renderer/texture, events, timing and GL-context wrappers</td></tr>
+<tr><td><code>gl</code></td><td>raw</td><td>glad-loaded OpenGL entry points, shader file loading, VBO and draw helpers</td></tr>
+<tr><td><code>gfx</code></td><td>comfortable</td><td><code>Canvas</code> framebuffer helpers, <code>Window</code>, and <code>Shader</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Use them with flat imports; there is no dotted import syntax:</p>
+<pre><code class="language-nitid">import sdl;
+import gl;
+import gfx;
+
+gfx.Canvas canvas;
+if (canvas.init(320, 240)) {
+  canvas.fill(0xFF102030);
+  canvas.present();
+  canvas.shutdown();
+}
+</code></pre>
+<p><code>gfx</code> is the recommended layer for demos. <code>sdl</code> and <code>gl</code> stay close to the C API and keep raw pointers reachable for
+code that needs the escape hatch.</p>
 
                     </main>
 

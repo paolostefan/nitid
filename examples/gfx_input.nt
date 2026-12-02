@@ -1,0 +1,77 @@
+// Software framebuffer demo: fill, fill_rect, blit, keyboard, mouse and vsync.
+//
+//   cargo run -- examples/gfx_input.nt --run
+//
+// Move the square with W/A/S/D, quit with Esc or the window close button, and
+// click to cycle the background colour. Mouse motion is printed for reference.
+
+import gfx;
+
+fn main() -> int {
+  gfx.Canvas canvas;
+  if (!canvas.init(640, 480)) {
+    printf("Canvas init failed\n");
+    return 1;
+  }
+  canvas.set_vsync(true);
+
+  // A tiny 4x4 sprite, copied with Canvas.blit.
+  fixed u32 sprite[16] = {
+    0xFFFF0000, 0xFFFF4000, 0xFFFF8000, 0xFFFFC000,
+    0xFFFF4000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFC000,
+    0xFFFF8000, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFC000,
+    0xFFFFC000, 0xFFFFC000, 0xFFFFC000, 0xFFFFC000
+  };
+
+  int x = 308;
+  int y = 228;
+  int step = 8;
+  u32 background = 0xFF101820;
+  bool running = true;
+
+  while (running) {
+    while (canvas.poll_event()) {
+      u32 kind = canvas.event_type();
+
+      if (kind == 0x100) { // SDL_EVENT_QUIT
+        running = false;
+      }
+
+      if (kind == 0x300) { // SDL_EVENT_KEY_DOWN
+        i32 key = canvas.event_key();
+        if (key == 0x1B) { running = false; }       // Escape
+        if (key == 0x77) { y = y - step; }          // W
+        if (key == 0x73) { y = y + step; }          // S
+        if (key == 0x61) { x = x - step; }          // A
+        if (key == 0x64) { x = x + step; }          // D
+      }
+
+      if (kind == 0x401) { // SDL_EVENT_MOUSE_BUTTON_DOWN
+        if (canvas.event_mouse_button() == 1) {
+          if (background == 0xFF101820) {
+            background = 0xFF201018;
+          } else {
+            background = 0xFF101820;
+          }
+        }
+      }
+
+      if (kind == 0x400) { // SDL_EVENT_MOUSE_MOTION
+        printf("mouse %.0f %.0f\n", canvas.event_mouse_x(), canvas.event_mouse_y());
+      }
+    }
+
+    if (x < 0) { x = 0; }
+    if (y < 0) { y = 0; }
+    if (x > canvas.width - 4) { x = canvas.width - 4; }
+    if (y > canvas.height - 4) { y = canvas.height - 4; }
+
+    canvas.fill(background);
+    canvas.fill_rect(8, 8, 180, 4, 0xFF44AAFF);
+    canvas.blit(&sprite[0], 4, 4, x, y);
+    canvas.present();
+  }
+
+  canvas.shutdown();
+  return 0;
+}

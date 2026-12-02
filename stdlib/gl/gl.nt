@@ -1,0 +1,137 @@
+package gl;
+
+extern "C" fn nitid_glad_load() -> int;
+extern "C" fn nitid_load_shader_file(u32 shader, u8 *path) -> int;
+extern "C" fn nitid_vertex_attrib_offset(u32 index, i32 size, u32 typ,
+                                         u8 normalized, int stride, i64 offset);
+
+extern "C" fn glClearColor(f32 r, f32 g, f32 b, f32 a);
+extern "C" fn glClear(u32 mask);
+extern "C" fn glGenBuffers(u32 n, u32 *buffers);
+extern "C" fn glBindBuffer(u32 target, u32 buffer);
+extern "C" fn glBufferData(u32 target, u64 size, void *data, u32 usage);
+extern "C" fn glEnableVertexAttribArray(u32 index);
+extern "C" fn glDrawArrays(u32 mode, i32 first, i32 count);
+extern "C" fn glCreateShader(u32 shader_type) -> u32;
+extern "C" fn glCompileShader(u32 shader);
+extern "C" fn glGetShaderiv(u32 shader, u32 pname, i32 *params);
+extern "C" fn glGetShaderInfoLog(u32 shader, int buf_size, i32 *length, u8 *log);
+extern "C" fn glCreateProgram() -> u32;
+extern "C" fn glAttachShader(u32 program, u32 shader);
+extern "C" fn glBindAttribLocation(u32 program, u32 index, u8 *name);
+extern "C" fn glLinkProgram(u32 program);
+extern "C" fn glGetProgramiv(u32 program, u32 pname, i32 *params);
+extern "C" fn glGetProgramInfoLog(u32 program, int buf_size, i32 *length, u8 *log);
+extern "C" fn glUseProgram(u32 program);
+extern "C" fn glGetUniformLocation(u32 program, u8 *name) -> int;
+extern "C" fn glUniform1f(int location, f32 value);
+extern "C" fn glDeleteShader(u32 shader);
+extern "C" fn glDeleteProgram(u32 program);
+extern "C" fn glReadPixels(i32 x, i32 y, i32 width, i32 height,
+                           u32 format, u32 typ, void *pixels);
+
+fn load() -> int {
+  return nitid_glad_load();
+}
+
+fn load_shader_file(u32 shader, u8 *path) -> bool {
+  return nitid_load_shader_file(shader, path) != 0;
+}
+
+fn vertex_attrib_offset(u32 index, i32 size, u32 typ,
+                        u8 normalized, int stride, i64 offset) {
+  nitid_vertex_attrib_offset(index, size, typ, normalized, stride, offset);
+}
+
+fn clear_color(f32 r, f32 g, f32 b, f32 a) {
+  glClearColor(r, g, b, a);
+}
+
+fn clear(u32 mask) {
+  glClear(mask);
+}
+
+fn gen_buffers(u32 n, u32 *buffers) {
+  glGenBuffers(n, buffers);
+}
+
+fn bind_buffer(u32 target, u32 buffer) {
+  glBindBuffer(target, buffer);
+}
+
+fn buffer_data(u32 target, u64 size, void *data, u32 usage) {
+  glBufferData(target, size, data, usage);
+}
+
+fn enable_vertex_attrib_array(u32 index) {
+  glEnableVertexAttribArray(index);
+}
+
+fn draw_arrays(u32 mode, i32 first, i32 count) {
+  glDrawArrays(mode, first, count);
+}
+
+fn create_shader(u32 shader_type) -> u32 {
+  return glCreateShader(shader_type);
+}
+
+fn compile_shader(u32 shader) {
+  glCompileShader(shader);
+}
+
+fn get_shader_iv(u32 shader, u32 pname, i32 *params) {
+  glGetShaderiv(shader, pname, params);
+}
+
+fn get_shader_info_log(u32 shader, int buf_size, i32 *length, u8 *log) {
+  glGetShaderInfoLog(shader, buf_size, length, log);
+}
+
+fn create_program() -> u32 {
+  return glCreateProgram();
+}
+
+fn attach_shader(u32 program, u32 shader) {
+  glAttachShader(program, shader);
+}
+
+fn bind_attrib_location(u32 program, u32 index, u8 *name) {
+  glBindAttribLocation(program, index, name);
+}
+
+fn link_program(u32 program) {
+  glLinkProgram(program);
+}
+
+fn get_program_iv(u32 program, u32 pname, i32 *params) {
+  glGetProgramiv(program, pname, params);
+}
+
+fn get_program_info_log(u32 program, int buf_size, i32 *length, u8 *log) {
+  glGetProgramInfoLog(program, buf_size, length, log);
+}
+
+fn use_program(u32 program) {
+  glUseProgram(program);
+}
+
+fn get_uniform_location(u32 program, u8 *name) -> int {
+  return glGetUniformLocation(program, name);
+}
+
+fn uniform1f(int location, f32 value) {
+  glUniform1f(location, value);
+}
+
+fn delete_shader(u32 shader) {
+  glDeleteShader(shader);
+}
+
+fn delete_program(u32 program) {
+  glDeleteProgram(program);
+}
+
+fn read_pixels(i32 x, i32 y, i32 width, i32 height,
+               u32 format, u32 typ, void *pixels) {
+  glReadPixels(x, y, width, height, format, typ, pixels);
+}

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-345506b7.js";
+            window.path_to_searchindex_js = "../searchindex-ce7e753f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b8c01391.js"></script>
@@ -261,6 +261,18 @@ common case remains a plain directory scan.</li>
 <li><strong>Refactoring safety</strong>: moving a file within a directory tree that has no manifest boundaries cannot silently change
 its package. Moving a file across a manifest boundary is a visible, intentional action.</li>
 </ul>
+<h2 id="standard-library-resolution"><a class="header" href="#standard-library-resolution">Standard-library resolution</a></h2>
+<p>The compiler ships flat packages <code>sdl</code>, <code>gl</code> and <code>gfx</code>. An import searches for a package directory in this order:</p>
+<ol>
+<li>a sibling directory of the importing file;</li>
+<li>the parent directory of the importing file;</li>
+<li>the directory named by <code>NITID_STDLIB</code>;</li>
+<li>the repository <code>stdlib/</code> tree;</li>
+<li>the standard-library sources embedded in the compiler binary, materialised into a per-version cache directory.</li>
+</ol>
+<p>Local packages win, so a project can shadow a bundled package with its own copy. The fallback means <code>cargo install</code>
+users do not need to configure a standard-library path. <code>compile_source</code> and the WASM playground still reject
+<code>import</code>, so the bundled packages are available only through the CLI and the filesystem-backed <code>compile</code> entry point.</p>
 <h2 id="non-goals"><a class="header" href="#non-goals">Non-goals</a></h2>
 <p>This specification does not address:</p>
 <ul>

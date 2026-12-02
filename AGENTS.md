@@ -28,6 +28,7 @@ cargo test                                   # all Rust tests
 cargo test --test valid                      # samples/*.nt must compile
 cargo test --test errors                     # samples/errors/*.nt must fail as documented
 cargo test --test packages                   # multi-file package/module behaviour
+cargo test --test stdlib                     # bundled sdl/gl/gfx packages and embedded fallback
 cargo test --test grammar                    # lexer vocabulary vs. editor TextMate grammar
 cargo test --test examples                   # examples/*.nt gallery programs compile
 cargo test --no-fail-fast                    # run every suite even if one fails
@@ -61,11 +62,12 @@ because rustdoc renames its search-index chunks on every run.
 | `src/diagnostic.rs` | `Diagnostic { phase, span, message }` + `Phase` — **the** error currency. |
 | `src/lib.rs` | Public API: `compile()`, `compile_source()`, `parse_file`, `parse_package_dir`, `load_imports`, `PackageContext`. Import resolution, symbol merging, C name mangling. |
 | `src/main.rs` | clap CLI; orchestrates pipeline, copies `runtime/*.{c,h}` into the output dir, writes `CMakeLists.txt`, optional `--run`. |
-| `runtime/` | C runtime: `types.h`, `string.{c,h}`, `string16.*`, `string32.*`, `array.*`, plus `tests/`. |
+| `runtime/` | C runtime: `types.h`, `string.{c,h}`, `string16.*`, `string32.*`, `array.*`, `gl_shim.c`, `sdl_event.c`, plus `tests/`. |
+| `stdlib/` | Bundled flat packages `sdl/`, `gl/`, `gfx/`; also embedded in `src/stdlib.rs` for installed binaries. |
 | `samples/` | `.nt` corpus = test input. `samples/errors/` = expected failures. `samples/package/` = module-system cases. |
-| `examples/` | Runnable gallery programs shown in the README (hello, fire, gl_triangle); compiled by `tests/examples.rs`. |
+| `examples/` | Runnable gallery programs shown in the README (hello, fire, gfx_input, gl_triangle); compiled by `tests/examples.rs`. |
 | `assets/` | README images (fire GIF, GL screenshot); excluded from the crate archive. |
-| `tests/` | `valid.rs`, `errors.rs`, `packages.rs`, `grammar.rs`, `in_memory.rs`, `playground.rs`, `examples.rs`, `common/mod.rs` helpers. |
+| `tests/` | `valid.rs`, `errors.rs`, `packages.rs`, `grammar.rs`, `in_memory.rs`, `playground.rs`, `examples.rs`, `stdlib.rs`, `common/mod.rs` helpers. |
 | `wasm/` | `nitid-wasm` crate: `transpile(source) -> JSON` over `compile_source`, used by the playground. Workspace member. |
 | `playground/` | Vite + CodeMirror 6 playground. Output goes to `docs/playground/`; examples are generated from `samples/`. |
 | `editors/nitid-syntax/` | TextMate grammar (`source.nitid`) + `package.json` for JetBrains/VS Code. |
@@ -88,8 +90,10 @@ it rejects `import` with an import-phase diagnostic. That is the entry point for
   `editors/nitid-syntax/syntaxes/nitid.tmLanguage.json` and to `playground/src/vocabulary.json`; `tests/grammar.rs`
   and `tests/playground.rs` fail the build otherwise. Same for new builtin types in `lexer::TYPES` (note:
   `lexer::TYPES` is narrower than `types::Type` — no `i256/u256/f8/f16`, they are not lexable yet).
-- **Module/import logic is in `lib.rs`, not `sema.rs`.** `resolve_package_dir` looks for a sibling then parent
-  directory named after the package; `load_imports` does DFS with cycle detection; `build_package_context` /
+- **Bundled packages resolve after local packages.** `resolve_package_dir` searches sibling, parent, `NITID_STDLIB`,
+  `stdlib/`, then the embedded table in `src/stdlib.rs` materialised into the temp directory.
+- **Module/import logic is in `lib.rs`, not `sema.rs`.** `resolve_package_dir` follows the search order above;
+  `load_imports` does DFS with cycle detection; `build_package_context` /
   `merge_contexts` flatten a package into `PackageContext` (functions/structs/enums); imported C symbols are mangled
   `Pkg_func` (`lib.rs:435`). Codegen learns about imports through `package_names` + `foreign_sigs`.
 - **Multi-return** is desugared in codegen to trailing `*res0, *res1` out-params; only works in `a, b := f()` form,

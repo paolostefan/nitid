@@ -11,6 +11,7 @@ add_library(nitid_runtime STATIC
     nitid/string.c
     nitid/string16.c
     nitid/string32.c
+    nitid/sdl_event.c
     3rd_party/gl.c
     nitid/gl_shim.c
 )

@@ -1,0 +1,143 @@
+package sdl;
+
+link_lib "SDL3";
+
+// SDL_Event is a fixed 128-byte union. Nitid has no unions, so the raw bytes
+// live in a plain struct and the C shim reads the active member for us.
+struct SdlEvent {
+  type_field: u32;
+  reserved: u32;
+  timestamp: u64;
+  padding: fixed u8[112];
+}
+
+extern "C" fn SDL_Init(u32 flags) -> bool;
+extern "C" fn SDL_Quit();
+extern "C" fn SDL_GetError() -> u8 *;
+extern "C" fn SDL_CreateWindow(u8 *title, int w, int h, u64 flags) -> void *;
+extern "C" fn SDL_DestroyWindow(void *window);
+extern "C" fn SDL_CreateWindowAndRenderer(u8 *title, int w, int h, u64 flags,
+                                          void *window_ptr, void *renderer_ptr) -> bool;
+extern "C" fn SDL_CreateTexture(void *renderer, u32 format, int access,
+                                int w, int h) -> void *;
+extern "C" fn SDL_UpdateTexture(void *texture, void *rect, void *pixels, int pitch);
+extern "C" fn SDL_RenderTexture(void *renderer, void *texture,
+                                void *src_rect, void *dst_rect) -> bool;
+extern "C" fn SDL_RenderPresent(void *renderer);
+extern "C" fn SDL_SetRenderVSync(void *renderer, int vsync) -> bool;
+extern "C" fn SDL_PollEvent(SdlEvent *event) -> bool;
+extern "C" fn SDL_GetTicks() -> u64;
+extern "C" fn SDL_Delay(u32 ms);
+extern "C" fn SDL_LoadFile(u8 *path, u64 *size) -> void *;
+extern "C" fn SDL_free(void *ptr);
+extern "C" fn SDL_GL_CreateContext(void *window) -> void *;
+extern "C" fn SDL_GL_DestroyContext(void *context) -> bool;
+extern "C" fn SDL_GL_SwapWindow(void *window) -> bool;
+extern "C" fn SDL_GL_SetSwapInterval(int interval) -> bool;
+
+extern "C" fn nitid_sdl_event_type(SdlEvent *event) -> u32;
+extern "C" fn nitid_sdl_event_key(SdlEvent *event) -> i32;
+extern "C" fn nitid_sdl_event_mouse_x(SdlEvent *event) -> f32;
+extern "C" fn nitid_sdl_event_mouse_y(SdlEvent *event) -> f32;
+extern "C" fn nitid_sdl_event_mouse_button(SdlEvent *event) -> u8;
+
+fn init(u32 flags) -> bool {
+  return SDL_Init(flags);
+}
+
+fn quit() {
+  SDL_Quit();
+}
+
+fn get_error() -> u8 * {
+  return SDL_GetError();
+}
+
+fn create_window(u8 *title, int w, int h, u64 flags) -> void * {
+  return SDL_CreateWindow(title, w, h, flags);
+}
+
+fn destroy_window(void *window) {
+  SDL_DestroyWindow(window);
+}
+
+fn create_window_and_renderer(u8 *title, int w, int h, u64 flags,
+                              void *window_ptr, void *renderer_ptr) -> bool {
+  return SDL_CreateWindowAndRenderer(title, w, h, flags, window_ptr, renderer_ptr);
+}
+
+fn create_texture(void *renderer, u32 format, int access, int w, int h) -> void * {
+  return SDL_CreateTexture(renderer, format, access, w, h);
+}
+
+fn update_texture(void *texture, void *rect, void *pixels, int pitch) {
+  SDL_UpdateTexture(texture, rect, pixels, pitch);
+}
+
+fn render_texture(void *renderer, void *texture, void *src_rect, void *dst_rect) -> bool {
+  return SDL_RenderTexture(renderer, texture, src_rect, dst_rect);
+}
+
+fn present(void *renderer) {
+  SDL_RenderPresent(renderer);
+}
+
+fn set_render_vsync(void *renderer, int vsync) -> bool {
+  return SDL_SetRenderVSync(renderer, vsync);
+}
+
+fn poll_event(SdlEvent *event) -> bool {
+  return SDL_PollEvent(event);
+}
+
+fn event_type(SdlEvent *event) -> u32 {
+  return nitid_sdl_event_type(event);
+}
+
+fn event_key(SdlEvent *event) -> i32 {
+  return nitid_sdl_event_key(event);
+}
+
+fn event_mouse_x(SdlEvent *event) -> f32 {
+  return nitid_sdl_event_mouse_x(event);
+}
+
+fn event_mouse_y(SdlEvent *event) -> f32 {
+  return nitid_sdl_event_mouse_y(event);
+}
+
+fn event_mouse_button(SdlEvent *event) -> u8 {
+  return nitid_sdl_event_mouse_button(event);
+}
+
+fn ticks() -> u64 {
+  return SDL_GetTicks();
+}
+
+fn delay(u32 ms) {
+  SDL_Delay(ms);
+}
+
+fn load_file(u8 *path, u64 *size) -> void * {
+  return SDL_LoadFile(path, size);
+}
+
+fn free(void *ptr) {
+  SDL_free(ptr);
+}
+
+fn gl_create_context(void *window) -> void * {
+  return SDL_GL_CreateContext(window);
+}
+
+fn gl_destroy_context(void *context) -> bool {
+  return SDL_GL_DestroyContext(context);
+}
+
+fn gl_swap_window(void *window) -> bool {
+  return SDL_GL_SwapWindow(window);
+}
+
+fn gl_set_swap_interval(int interval) -> bool {
+  return SDL_GL_SetSwapInterval(interval);
+}
