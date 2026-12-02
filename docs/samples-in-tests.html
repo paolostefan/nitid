@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ce7e753f.js";
+            window.path_to_searchindex_js = "searchindex-43769ea6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -186,7 +186,7 @@ the directory. Adding a new <code>.nt</code> file there automatically exercises 
 ├── common/mod.rs   # Shared test helpers (batch runners, expectation parsing)
 ├── valid.rs        # Compiles every top-level sample, expecting success
 ├── errors.rs       # Compiles every sample/errors/ file, expecting a stated failure
-└── packages.rs     # Package/module system tests (v0.1.1–v0.1.6)
+└── packages.rs     # Package/module system tests (MOD-1–MOD-6)
 </code></pre>
 <h2 id="how-the-tests-find-the-samples"><a class="header" href="#how-the-tests-find-the-samples">How the tests find the samples</a></h2>
 <p>Sample paths are resolved relative to the Cargo workspace root, not relative to the test files:</p>
@@ -238,9 +238,10 @@ error) and is not checked by the tests.</p>
 not part of that check.</li>
 </ul>
 <h2 id="package-samples--testspackagesrs"><a class="header" href="#package-samples--testspackagesrs">Package samples — <code>tests/packages.rs</code></a></h2>
-<p>The <code>samples/package/</code> directory contains multi-file package samples, each in a <strong>version-focused subdirectory</strong> named
-after the roadmap feature it exercises (<code>v0.1.1-basic-import/</code>, <code>v0.1.2-qualified-access/</code>, etc.). Every subdirectory
-that contains a <code>main.nt</code> entry point is automatically discovered and compiled.</p>
+<p>The <code>samples/package/</code> directory contains multi-file package samples, each in a subdirectory named after the roadmap
+feature it exercises. Directory names keep their historical labels (<code>v0.1.1-basic-import/</code>, <code>v0.1.2-qualified-access/</code>,
+etc.); the roadmap now calls those items <code>MOD-1</code>, <code>MOD-2</code>, and so on. Every subdirectory that contains a <code>main.nt</code> entry
+point is automatically discovered and compiled.</p>
 <pre><code>samples/package/
 ├── main.nt                          # Existing Math/Utils cross-import demo
 ├── Math/                            #   └── package Math (vector.nt, matrix.nt, internal/helpers.nt)
@@ -329,9 +330,9 @@ transpiler rather than a single stage.</p>
 <li><strong>Top-level <code>samples/*.nt</code></strong> → must compile cleanly (fails <code>valid.rs</code> otherwise).</li>
 <li><strong><code>samples/errors/*.nt</code></strong> → must fail to compile; add a <code>// expect:</code> or <code>// expect-contains:</code> header (unless you
 accept any error) so <code>errors.rs</code> knows the expected failure mode.</li>
-<li><strong><code>samples/package/&lt;version-*&gt;/</code></strong> → must compile cleanly via <code>main.nt</code> entry point (fails <code>packages.rs</code> otherwise).
-Each subdirectory should be named after the roadmap feature it tests (e.g. <code>v0.1.1-basic-import/</code>).
-Package files use <code>package Foo;</code> declarations and <code>import Foo;</code> statements.</li>
+<li><strong><code>samples/package/&lt;feature&gt;/</code></strong> → must compile cleanly via <code>main.nt</code> entry point (fails <code>packages.rs</code> otherwise).
+Each subdirectory should be named after the roadmap feature it tests (e.g. <code>v0.1.1-basic-import/</code>; the roadmap calls
+that item <code>MOD-1</code>). Package files use <code>package Foo;</code> declarations and <code>import Foo;</code> statements.</li>
 </ul>
 <p>Files are sorted by path and filtered by the <code>.nt</code> extension before batch compilation, so ordering is deterministic.</p>
 

@@ -1,11 +1,11 @@
-/// Integration tests: package / module system (v0.1.1 – v0.1.6).
+/// Integration tests: package / module system (MOD-1 – MOD-6).
 ///
 /// Each test exercises one or more features of the package system by
 /// compiling sample programs under `samples/package/` and inspecting
 /// the AST or the generated C output.
 mod common;
 
-// ── v0.1.1  File-level import resolution ──────────────────────────────
+// ── MOD-1  File-level import resolution ──────────────────────────────
 
 #[test]
 fn v0_1_1_basic_import_resolution() {
@@ -46,7 +46,7 @@ fn v0_1_1_import_from_existing_sample() {
   // We mainly verify it doesn't crash — the Math/Utils cross-import is complex.
 }
 
-// ── v0.1.2  Qualified access ──────────────────────────────────────────
+// ── MOD-2  Qualified access ──────────────────────────────────────────
 
 #[test]
 fn v0_1_2_qualified_function_call() {
@@ -95,7 +95,7 @@ fn v0_1_2_multiple_functions_from_package() {
   assert_eq!(program.imports[0].name, "Foo");
 }
 
-// ── v0.1.3  Import aliasing ───────────────────────────────────────────
+// ── MOD-3  Import aliasing ───────────────────────────────────────────
 
 #[test]
 fn v0_1_3_alias_basic() {
@@ -137,7 +137,7 @@ fn v0_1_3_alias_original_name_hidden() {
   );
 }
 
-// ── v0.1.4  Multi-file compilation / transitive imports ───────────────
+// ── MOD-4  Multi-file compilation / transitive imports ───────────────
 
 #[test]
 fn v0_1_4_transitive_import() {
@@ -193,7 +193,7 @@ fn v0_1_4_dependency_graph_dfs() {
   );
 }
 
-// ── v0.1.5  Name conflict detection ───────────────────────────────────
+// ── MOD-5  Name conflict detection ───────────────────────────────────
 
 #[test]
 fn v0_1_5_duplicate_symbol_across_imports() {
@@ -209,7 +209,7 @@ fn main { Pkg1.dup(); Pkg2.dup(); }
   // Math and Utils don't have overlapping names, so we test the negative path.
   let err = match nitid::compile("test.nt", src, "") {
     Ok(_) => {
-      // If it succeeds, the compiler doesn't enforce v0.1.5 yet — that's ok,
+      // If it succeeds, the compiler doesn't enforce MOD-5 yet — that's ok,
       // we just note it.
       return;
     }
@@ -251,7 +251,7 @@ fn v0_1_5_package_name_mismatch_error() {
   );
 }
 
-// ── v0.1.6  Mangled C names for imports ───────────────────────────────
+// ── MOD-6  Mangled C names for imports ───────────────────────────────
 
 #[test]
 fn v0_1_6_mangled_c_names_in_output() {

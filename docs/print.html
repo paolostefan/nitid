@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ce7e753f.js";
+            window.path_to_searchindex_js = "searchindex-43769ea6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -424,7 +424,7 @@ the directory. Adding a new <code>.nt</code> file there automatically exercises 
 ├── common/mod.rs   # Shared test helpers (batch runners, expectation parsing)
 ├── valid.rs        # Compiles every top-level sample, expecting success
 ├── errors.rs       # Compiles every sample/errors/ file, expecting a stated failure
-└── packages.rs     # Package/module system tests (v0.1.1–v0.1.6)
+└── packages.rs     # Package/module system tests (MOD-1–MOD-6)
 </code></pre>
 <h2 id="how-the-tests-find-the-samples"><a class="header" href="#how-the-tests-find-the-samples">How the tests find the samples</a></h2>
 <p>Sample paths are resolved relative to the Cargo workspace root, not relative to the test files:</p>
@@ -476,9 +476,10 @@ error) and is not checked by the tests.</p>
 not part of that check.</li>
 </ul>
 <h2 id="package-samples--testspackagesrs"><a class="header" href="#package-samples--testspackagesrs">Package samples — <code>tests/packages.rs</code></a></h2>
-<p>The <code>samples/package/</code> directory contains multi-file package samples, each in a <strong>version-focused subdirectory</strong> named
-after the roadmap feature it exercises (<code>v0.1.1-basic-import/</code>, <code>v0.1.2-qualified-access/</code>, etc.). Every subdirectory
-that contains a <code>main.nt</code> entry point is automatically discovered and compiled.</p>
+<p>The <code>samples/package/</code> directory contains multi-file package samples, each in a subdirectory named after the roadmap
+feature it exercises. Directory names keep their historical labels (<code>v0.1.1-basic-import/</code>, <code>v0.1.2-qualified-access/</code>,
+etc.); the roadmap now calls those items <code>MOD-1</code>, <code>MOD-2</code>, and so on. Every subdirectory that contains a <code>main.nt</code> entry
+point is automatically discovered and compiled.</p>
 <pre><code>samples/package/
 ├── main.nt                          # Existing Math/Utils cross-import demo
 ├── Math/                            #   └── package Math (vector.nt, matrix.nt, internal/helpers.nt)
@@ -567,9 +568,9 @@ transpiler rather than a single stage.</p>
 <li><strong>Top-level <code>samples/*.nt</code></strong> → must compile cleanly (fails <code>valid.rs</code> otherwise).</li>
 <li><strong><code>samples/errors/*.nt</code></strong> → must fail to compile; add a <code>// expect:</code> or <code>// expect-contains:</code> header (unless you
 accept any error) so <code>errors.rs</code> knows the expected failure mode.</li>
-<li><strong><code>samples/package/&lt;version-*&gt;/</code></strong> → must compile cleanly via <code>main.nt</code> entry point (fails <code>packages.rs</code> otherwise).
-Each subdirectory should be named after the roadmap feature it tests (e.g. <code>v0.1.1-basic-import/</code>).
-Package files use <code>package Foo;</code> declarations and <code>import Foo;</code> statements.</li>
+<li><strong><code>samples/package/&lt;feature&gt;/</code></strong> → must compile cleanly via <code>main.nt</code> entry point (fails <code>packages.rs</code> otherwise).
+Each subdirectory should be named after the roadmap feature it tests (e.g. <code>v0.1.1-basic-import/</code>; the roadmap calls
+that item <code>MOD-1</code>). Package files use <code>package Foo;</code> declarations and <code>import Foo;</code> statements.</li>
 </ul>
 <p>Files are sorted by path and filtered by the <code>.nt</code> extension before batch compilation, so ordering is deterministic.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -599,11 +600,15 @@ shaders, mouse uniform, vsync);</li>
 suite passes, plus 83 C runtime cases.</p>
 <p>Release notes live in <code>CHANGELOG.md</code>. The playground is published at
 <a href="https://paolostefan.github.io/nitid/playground/">https://paolostefan.github.io/nitid/playground/</a> and the book at <a href="https://paolostefan.github.io/nitid/">https://paolostefan.github.io/nitid/</a>.</p>
+<h2 id="versioning"><a class="header" href="#versioning">Versioning</a></h2>
+<p>The crate version and the language version are the same number. <code>Cargo.toml</code> is authoritative and <code>nitid --version</code>
+reports it; a release may close several roadmap items at once.</p>
+<p>Roadmap item IDs (<code>MOD-1</code>, <code>FFI-7</code>, <code>STD-7</code>, …) are stable feature labels, not versions. They name work, not releases.</p>
 <p><strong>North Star (intermediate, met):</strong> the plan was to write a small demo (plasma / fire / GL triangle + shaders) in
 roughly 100–150 lines—low-level and explicit, with minimal boilerplate—Amiga-era C energy, modern tooling. Both
 halves exist: <code>examples/fire.nt</code> is 151 lines, <code>samples/sdl_plasma.nt</code> is the plasma variant.</p>
-<p><strong>Note on resources:</strong> Before v0.3, resource lifetime is <strong>manual and explicit</strong> (<code>SDL_Destroy*</code>, <code>free</code>, etc.). RAII /
-safe references land in v0.3 and upgrade the graphics layer; they do not block the first demos.</p>
+<p><strong>Note on resources:</strong> Before the MEM milestone, resource lifetime is <strong>manual and explicit</strong> (<code>SDL_Destroy*</code>, <code>free</code>, etc.). RAII /
+safe references land in the MEM milestone and upgrade the graphics layer; they do not block the first demos.</p>
 <hr>
 <h2 id="base-features"><a class="header" href="#base-features">Base features</a></h2>
 <h3 id="composite-types"><a class="header" href="#composite-types">Composite types</a></h3>
@@ -636,49 +641,49 @@ safe references land in v0.3 and upgrade the graphics layer; they do not block t
 </div>
 <hr>
 <h2 id="development-roadmap"><a class="header" href="#development-roadmap">Development roadmap</a></h2>
-<h3 id="release-status--v02x-in-027"><a class="header" href="#release-status--v02x-in-027">Release status — v0.2.x in 0.2.7</a></h3>
-<p>The <code>v0.2.N</code> labels below are plan items, not crate versions. This is where each one stands in <code>0.2.7</code>.</p>
+<h3 id="release-status--ffi-milestone-in-027"><a class="header" href="#release-status--ffi-milestone-in-027">Release status — FFI milestone in 0.2.7</a></h3>
+<p>The item IDs below are feature labels, not crate or language versions. This is where each one stands in release <code>0.2.7</code>.</p>
 <div class="table-wrapper">
 <table>
 <thead>
 <tr><th>Item</th><th>State</th><th>Reality in 0.2.7</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.2.1</td><td>done</td><td><code>extern "C"</code> declarations and <code>link_lib</code>; the ABI is the generated C’s own.</td></tr>
-<tr><td>v0.2.2</td><td>done</td><td><code>T *</code> / <code>mut T *</code>, pointer arithmetic, <code>nil</code>, <code>unsafe</code>. No pointer-to-pointer declarations; no cast syntax. Deferred beyond v0.2.</td></tr>
-<tr><td>v0.2.3</td><td>deferred</td><td>Opaque structs, <code>packed</code>, <code>align(N)</code>. <code>sizeof</code> / <code>alignof</code> deferred beyond v0.2.</td></tr>
-<tr><td>v0.2.4</td><td>done</td><td><code>type F = fn (...)</code> typedefs usable as parameter and variable types; <code>unsafe</code> for deref and FFI; strings pass as <code>u8 *</code>. Still no way to obtain a function pointer value; deferred beyond v0.2.</td></tr>
-<tr><td>v0.2.5</td><td>deferred</td><td><code>link_lib "SDL3"</code> and friends. <code>pkg-config</code> deferred beyond v0.2.</td></tr>
-<tr><td>v0.2.6</td><td>done</td><td><code>compile_source</code>, <code>nitid-wasm</code> and the browser playground.</td></tr>
-<tr><td>v0.2.7</td><td>done</td><td>Bundled <code>sdl</code> package: lifecycle, window, renderer, texture, event, timing and GL-context wrappers.</td></tr>
-<tr><td>v0.2.8</td><td>done</td><td>Bundled <code>gfx.Canvas</code> with <code>set_pixel</code>, <code>get_pixel</code>, <code>fill</code>, <code>fill_rect</code>, <code>blit</code>, <code>present</code> and vsync.</td></tr>
-<tr><td>v0.2.9</td><td>done</td><td>Vendored glad 2.0.8 (compatibility profile 2.1) + <code>runtime/nitid/gl_shim.c</code>; <code>examples/gl_triangle.nt</code>.</td></tr>
-<tr><td>v0.2.10</td><td>partial</td><td><code>gfx.Shader</code> loads vertex and fragment files and sets uniforms. Hot reload is explicitly deferred to <code>v0.5.7</code>.</td></tr>
-<tr><td>v0.2.11</td><td>done</td><td>Bundled flat <code>sdl</code>, <code>gl</code> and <code>gfx</code> packages, resolved from <code>NITID_STDLIB</code>, <code>stdlib/</code> or the embedded fallback.</td></tr>
-<tr><td>v0.2.12</td><td>done</td><td>Window, fire/plasma, input/vsync demo, GL triangle with file shaders and a mouse uniform, <code>assets/fire.gif</code> and <code>assets/gl-triangle.png</code>.</td></tr>
+<tr><td>FFI-1</td><td>done</td><td><code>extern "C"</code> declarations and <code>link_lib</code>; the ABI is the generated C’s own.</td></tr>
+<tr><td>FFI-2</td><td>done</td><td><code>T *</code> / <code>mut T *</code>, pointer arithmetic, <code>nil</code>, <code>unsafe</code>. No pointer-to-pointer declarations; no cast syntax. Deferred beyond the FFI milestone.</td></tr>
+<tr><td>FFI-3</td><td>deferred</td><td>Opaque structs, <code>packed</code>, <code>align(N)</code>. <code>sizeof</code> / <code>alignof</code> deferred beyond the FFI milestone.</td></tr>
+<tr><td>FFI-4</td><td>done</td><td><code>type F = fn (...)</code> typedefs usable as parameter and variable types; <code>unsafe</code> for deref and FFI; strings pass as <code>u8 *</code>. Still no way to obtain a function pointer value; deferred beyond the FFI milestone.</td></tr>
+<tr><td>FFI-5</td><td>deferred</td><td><code>link_lib "SDL3"</code> and friends. <code>pkg-config</code> deferred beyond the FFI milestone.</td></tr>
+<tr><td>FFI-6</td><td>done</td><td><code>compile_source</code>, <code>nitid-wasm</code> and the browser playground.</td></tr>
+<tr><td>FFI-7</td><td>done</td><td>Bundled <code>sdl</code> package: lifecycle, window, renderer, texture, event, timing and GL-context wrappers.</td></tr>
+<tr><td>FFI-8</td><td>done</td><td>Bundled <code>gfx.Canvas</code> with <code>set_pixel</code>, <code>get_pixel</code>, <code>fill</code>, <code>fill_rect</code>, <code>blit</code>, <code>present</code> and vsync.</td></tr>
+<tr><td>FFI-9</td><td>done</td><td>Vendored glad 2.0.8 (compatibility profile 2.1) + <code>runtime/nitid/gl_shim.c</code>; <code>examples/gl_triangle.nt</code>.</td></tr>
+<tr><td>FFI-10</td><td>partial</td><td><code>gfx.Shader</code> loads vertex and fragment files and sets uniforms. Hot reload is explicitly deferred to <code>STD-7</code>.</td></tr>
+<tr><td>FFI-11</td><td>done</td><td>Bundled flat <code>sdl</code>, <code>gl</code> and <code>gfx</code> packages, resolved from <code>NITID_STDLIB</code>, <code>stdlib/</code> or the embedded fallback.</td></tr>
+<tr><td>FFI-12</td><td>done</td><td>Window, fire/plasma, input/vsync demo, GL triangle with file shaders and a mouse uniform, <code>assets/fire.gif</code> and <code>assets/gl-triangle.png</code>.</td></tr>
 </tbody>
 </table>
 </div>
-<h3 id="v010--module-system"><a class="header" href="#v010--module-system">v0.1.0 — Module system</a></h3>
+<h3 id="mod--module-system"><a class="header" href="#mod--module-system">MOD — Module system</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved</th></tr>
+<tr><th>ID</th><th>Feature</th><th>What’s involved</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.1.1</td><td>File-level import resolution</td><td><code>import Foo</code> → find package files, parse, merge into package symbol table.</td></tr>
-<tr><td>v0.1.2</td><td>Qualified access</td><td><code>Foo.someFunc()</code> — parse + sema against imported package.</td></tr>
-<tr><td>v0.1.3</td><td>Import aliasing</td><td><code>import Foo as f</code> → <code>f.someFunc()</code>; aliases resolve to the real package before name mangling.</td></tr>
-<tr><td>v0.1.4</td><td>Multi-file compilation</td><td>Dependency graph (DFS). One <code>.c</code> per source file; foreign prototypes; CMake lists all files.</td></tr>
-<tr><td>v0.1.5</td><td>Name conflict detection</td><td>Duplicate symbols across imports → error (real package name, not alias). <strong>Open</strong>: <code>merge_contexts</code> is last-one-wins today (<code>src/lib.rs</code>).</td></tr>
-<tr><td>v0.1.6</td><td>Mangled C names for imports</td><td>Prefix imported fns in C output (<code>Math_multiply</code>) to avoid flat-namespace clashes. Covered by <code>samples/package/v0.2.0-alias-mangling/</code>.</td></tr>
+<tr><td>MOD-1</td><td>File-level import resolution</td><td><code>import Foo</code> → find package files, parse, merge into package symbol table.</td></tr>
+<tr><td>MOD-2</td><td>Qualified access</td><td><code>Foo.someFunc()</code> — parse + sema against imported package.</td></tr>
+<tr><td>MOD-3</td><td>Import aliasing</td><td><code>import Foo as f</code> → <code>f.someFunc()</code>; aliases resolve to the real package before name mangling.</td></tr>
+<tr><td>MOD-4</td><td>Multi-file compilation</td><td>Dependency graph (DFS). One <code>.c</code> per source file; foreign prototypes; CMake lists all files.</td></tr>
+<tr><td>MOD-5</td><td>Name conflict detection</td><td>Duplicate symbols across imports → error (real package name, not alias). <strong>Open</strong>: <code>merge_contexts</code> is last-one-wins today (<code>src/lib.rs</code>).</td></tr>
+<tr><td>MOD-6</td><td>Mangled C names for imports</td><td>Prefix imported fns in C output (<code>Math_multiply</code>) to avoid flat-namespace clashes. Covered by <code>samples/package/v0.2.0-alias-mangling/</code>.</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>Exit criteria:</strong> <code>import Math; Math.sqrt(16)</code> works across two <code>.nt</code> files. Two packages can export the same function
-name without linker conflicts. Shipped for v0.1.1–v0.1.4 and v0.1.6; v0.1.5 is still open.</p>
+name without linker conflicts. Shipped for MOD-1–MOD-4 and MOD-6; MOD-5 is still open.</p>
 <hr>
-<h3 id="v020--ffi-raw-memory--graphics"><a class="header" href="#v020--ffi-raw-memory--graphics">v0.2.0 — FFI, raw memory &amp; graphics</a></h3>
+<h3 id="ffi--ffi-raw-memory--graphics"><a class="header" href="#ffi--ffi-raw-memory--graphics">FFI — FFI, raw memory &amp; graphics</a></h3>
 <p>Goal: open a window, draw via <strong>software framebuffer</strong> and/or <strong>OpenGL shaders</strong>, pump events, link <strong>SDL3</strong>—without
 drowning in boilerplate. Graphics is a first-class milestone, not a side quest. Shipped in <code>0.2.7</code> for the window,
 framebuffer, input, vsync and GL paths; only shader hot reload remains open.</p>
@@ -686,15 +691,15 @@ framebuffer, input, vsync and GL paths; only shader hot reload remains open.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved / what shipped in 0.2.7</th></tr>
+<tr><th>ID</th><th>Feature</th><th>What’s involved / what shipped in 0.2.7</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.2.1</td><td><code>extern "C"</code> / foreign functions</td><td>Done. Declarations in Nitid, calls emitted as C calls; the ABI is the generated C’s.</td></tr>
-<tr><td>v0.2.2</td><td>Raw pointers</td><td>Done for one level: <code>T *</code> / <code>mut T *</code>, load/store under <code>unsafe</code>, arithmetic, <code>nil</code>. No pointer-to-pointer declarations; no cast syntax, though assigning one pointer type to another converts implicitly as in C.</td></tr>
-<tr><td>v0.2.3</td><td>Opaque types &amp; layout</td><td>Done: <code>opaque struct</code>, <code>packed</code>, <code>align(N)</code>; struct layout is C-compatible (declaration order preserved). <code>sizeof</code> / <code>alignof</code> are deliberately absent from the language — wrap the C macro in a shim when an FFI signature needs them. Rust-style <code>repr(C)</code> stays deferred.</td></tr>
-<tr><td>v0.2.4</td><td>C-compatible extras</td><td>Done: string literals pass as <code>u8 *</code>; <code>type F = fn (...)</code> typedefs work as parameter and variable types; deref and FFI require <code>unsafe</code>. There is still no way to obtain a function pointer value.</td></tr>
-<tr><td>v0.2.5</td><td>Link flags / build glue</td><td>Partial: <code>link_lib "SDL3"</code> and friends become CMake link entries. No <code>pkg-config</code>. A small C shim is supported and used (see v0.2.9).</td></tr>
-<tr><td>v0.2.6</td><td>Playground / compile to string</td><td>Done in <code>0.2.6</code>: <code>compile_source</code> for embedders, <code>nitid-wasm</code> for the browser, playground under <code>playground/</code>.</td></tr>
+<tr><td>FFI-1</td><td><code>extern "C"</code> / foreign functions</td><td>Done. Declarations in Nitid, calls emitted as C calls; the ABI is the generated C’s.</td></tr>
+<tr><td>FFI-2</td><td>Raw pointers</td><td>Done for one level: <code>T *</code> / <code>mut T *</code>, load/store under <code>unsafe</code>, arithmetic, <code>nil</code>. No pointer-to-pointer declarations; no cast syntax, though assigning one pointer type to another converts implicitly as in C.</td></tr>
+<tr><td>FFI-3</td><td>Opaque types &amp; layout</td><td>Done: <code>opaque struct</code>, <code>packed</code>, <code>align(N)</code>; struct layout is C-compatible (declaration order preserved). <code>sizeof</code> / <code>alignof</code> are deliberately absent from the language — wrap the C macro in a shim when an FFI signature needs them. Rust-style <code>repr(C)</code> stays deferred.</td></tr>
+<tr><td>FFI-4</td><td>C-compatible extras</td><td>Done: string literals pass as <code>u8 *</code>; <code>type F = fn (...)</code> typedefs work as parameter and variable types; deref and FFI require <code>unsafe</code>. There is still no way to obtain a function pointer value.</td></tr>
+<tr><td>FFI-5</td><td>Link flags / build glue</td><td>Partial: <code>link_lib "SDL3"</code> and friends become CMake link entries. No <code>pkg-config</code>. A small C shim is supported and used (see FFI-9).</td></tr>
+<tr><td>FFI-6</td><td>Playground / compile to string</td><td>Done in <code>0.2.6</code>: <code>compile_source</code> for embedders, <code>nitid-wasm</code> for the browser, playground under <code>playground/</code>.</td></tr>
 </tbody>
 </table>
 </div>
@@ -702,19 +707,19 @@ framebuffer, input, vsync and GL paths; only shader hot reload remains open.</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved / what shipped in 0.2.7</th></tr>
+<tr><th>ID</th><th>Feature</th><th>What’s involved / what shipped in 0.2.7</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.2.7</td><td>SDL3 bindings (minimal)</td><td>Done: bundled <code>sdl</code> package wraps the entry points the demos need (<code>init</code>, window, renderer, texture, events, timing, GL context). <code>extern "C"</code> and raw pointers stay available.</td></tr>
-<tr><td>v0.2.8</td><td>Software framebuffer path</td><td>Done: <code>gfx.Canvas</code> provides <code>set_pixel</code>, <code>get_pixel</code>, <code>fill</code>, <code>fill_rect</code>, <code>blit</code> and <code>present</code>; <code>examples/fire.nt</code> and <code>examples/gfx_input.nt</code> use them.</td></tr>
-<tr><td>v0.2.9</td><td>OpenGL path</td><td>Done: vendored <strong>glad 2.0.8</strong> (compatibility profile 2.1) under <code>runtime/3rd_party/glad/</code>, loaded by <code>runtime/nitid/gl_shim.c</code>. Clear, VBO, shader compile/link and draw are in <code>examples/gl_triangle.nt</code>.</td></tr>
-<tr><td>v0.2.10</td><td>Shader workflow</td><td>Partial: <code>gfx.Shader</code> loads GLSL from files and <code>glUniform*</code> sets uniforms. Hot reload is deferred to <code>v0.5.7</code>.</td></tr>
-<tr><td>v0.2.11</td><td><code>std.ffi</code> + experimental <code>std.gfx</code></td><td>Done as flat packages <code>sdl</code>, <code>gl</code> and <code>gfx</code> (no dotted imports). They resolve from <code>NITID_STDLIB</code>, <code>stdlib/</code> or the embedded fallback.</td></tr>
-<tr><td>v0.2.12</td><td>Killer examples</td><td>Done: window + clear, fire/plasma, input/vsync <code>gfx_input</code> demo, colored GL triangle with file shaders and a mouse uniform, and <code>assets/</code> GIF/PNG.</td></tr>
+<tr><td>FFI-7</td><td>SDL3 bindings (minimal)</td><td>Done: bundled <code>sdl</code> package wraps the entry points the demos need (<code>init</code>, window, renderer, texture, events, timing, GL context). <code>extern "C"</code> and raw pointers stay available.</td></tr>
+<tr><td>FFI-8</td><td>Software framebuffer path</td><td>Done: <code>gfx.Canvas</code> provides <code>set_pixel</code>, <code>get_pixel</code>, <code>fill</code>, <code>fill_rect</code>, <code>blit</code> and <code>present</code>; <code>examples/fire.nt</code> and <code>examples/gfx_input.nt</code> use them.</td></tr>
+<tr><td>FFI-9</td><td>OpenGL path</td><td>Done: vendored <strong>glad 2.0.8</strong> (compatibility profile 2.1) under <code>runtime/3rd_party/glad/</code>, loaded by <code>runtime/nitid/gl_shim.c</code>. Clear, VBO, shader compile/link and draw are in <code>examples/gl_triangle.nt</code>.</td></tr>
+<tr><td>FFI-10</td><td>Shader workflow</td><td>Partial: <code>gfx.Shader</code> loads GLSL from files and <code>glUniform*</code> sets uniforms. Hot reload is deferred to <code>STD-7</code>.</td></tr>
+<tr><td>FFI-11</td><td><code>std.ffi</code> + experimental <code>std.gfx</code></td><td>Done as flat packages <code>sdl</code>, <code>gl</code> and <code>gfx</code> (no dotted imports). They resolve from <code>NITID_STDLIB</code>, <code>stdlib/</code> or the embedded fallback.</td></tr>
+<tr><td>FFI-12</td><td>Killer examples</td><td>Done: window + clear, fire/plasma, input/vsync <code>gfx_input</code> demo, colored GL triangle with file shaders and a mouse uniform, and <code>assets/</code> GIF/PNG.</td></tr>
 </tbody>
 </table>
 </div>
-<p><strong>Design rules for v0.2</strong></p>
+<p><strong>Design rules for the FFI milestone</strong></p>
 <ul>
 <li><strong>Two visible layers:</strong> flat <code>sdl.*</code> / <code>gl.*</code> packages (almost 1:1 C) and <code>gfx.*</code> (comfortable; <code>.raw()</code> always
 available). Both ship in <code>stdlib/</code>.</li>
@@ -732,74 +737,74 @@ RAII.</li>
 checker runs in CI yet.</li>
 <li>A dangling FFI mistake is still UB in <code>unsafe</code> paths; safe Nitid code does not call raw SDL/GL without <code>unsafe</code>.</li>
 </ul>
-<p><strong>Explicitly deferred out of v0.2:</strong> full RAII, borrow checker, rich <code>Result</code> ergonomics (can use error codes),
+<p><strong>Explicitly deferred out of the FFI milestone:</strong> full RAII, borrow checker, rich <code>Result</code> ergonomics (can use error codes),
 generics/traits, package manager, auto-bindgen.</p>
 <hr>
-<h3 id="v030--memory-safety"><a class="header" href="#v030--memory-safety">v0.3.0 — Memory safety</a></h3>
+<h3 id="mem--memory-safety"><a class="header" href="#mem--memory-safety">MEM — Memory safety</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved</th></tr>
+<tr><th>ID</th><th>Feature</th><th>What’s involved</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.3.1</td><td>Scoped allocation / RAII</td><td><code>scope { ... }</code> or equivalent; drop at block exit; arenas with auto-cleanup.</td></tr>
-<tr><td>v0.3.2</td><td>Safe reference types</td><td><code>ref T</code> (or <code>&amp;T</code> / <code>&amp;mut T</code> spelling TBD); borrow regions or ref-count as designed; checked deref where applicable.</td></tr>
-<tr><td>v0.3.3</td><td>Null prevention</td><td><code>T?</code> / Option—no deref without check (or <code>match</code> when available).</td></tr>
-<tr><td>v0.3.4</td><td>Buffer overflow checks</td><td>All <code>a[i]</code> (and string index) through bounds checks; panic on violation.</td></tr>
-<tr><td>v0.3.5</td><td>Graphics upgrade</td><td><code>Window</code>, <code>Shader</code>, <code>Texture</code>, GL objects with <code>drop</code>; frame arenas for per-frame data; keep unsafe escape hatches.</td></tr>
+<tr><td>MEM-1</td><td>Scoped allocation / RAII</td><td><code>scope { ... }</code> or equivalent; drop at block exit; arenas with auto-cleanup.</td></tr>
+<tr><td>MEM-2</td><td>Safe reference types</td><td><code>ref T</code> (or <code>&amp;T</code> / <code>&amp;mut T</code> spelling TBD); borrow regions or ref-count as designed; checked deref where applicable.</td></tr>
+<tr><td>MEM-3</td><td>Null prevention</td><td><code>T?</code> / Option—no deref without check (or <code>match</code> when available).</td></tr>
+<tr><td>MEM-4</td><td>Buffer overflow checks</td><td>All <code>a[i]</code> (and string index) through bounds checks; panic on violation.</td></tr>
+<tr><td>MEM-5</td><td>Graphics upgrade</td><td><code>Window</code>, <code>Shader</code>, <code>Texture</code>, GL objects with <code>drop</code>; frame arenas for per-frame data; keep unsafe escape hatches.</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>Exit criteria:</strong> Dangling pointer or OOB in <em>safe</em> code → runtime panic (or compile-time rejection), not silent UB.
 SDL/GL wrappers can be used mostly without manual destroy in the common path.</p>
 <hr>
-<h3 id="v040--concurrency"><a class="header" href="#v040--concurrency">v0.4.0 — Concurrency</a></h3>
+<h3 id="con--concurrency"><a class="header" href="#con--concurrency">CON — Concurrency</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>Approach</th></tr>
+<tr><th>ID</th><th>Feature</th><th>Approach</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.4.1</td><td>Thread spawn</td><td><code>spawn f(args)</code> → <code>pthread_create</code> (or platform equivalent).</td></tr>
-<tr><td>v0.4.2</td><td>Channels</td><td><code>chan&lt;T&gt;</code>, <code>send</code> / <code>recv</code>.</td></tr>
-<tr><td>v0.4.3</td><td>Mutex / sync</td><td><code>mutex</code>, scoped locking.</td></tr>
-<tr><td>v0.4.4</td><td>Race prevention</td><td>Borrow-style analysis and/or TSan-oriented codegen.</td></tr>
+<tr><td>CON-1</td><td>Thread spawn</td><td><code>spawn f(args)</code> → <code>pthread_create</code> (or platform equivalent).</td></tr>
+<tr><td>CON-2</td><td>Channels</td><td><code>chan&lt;T&gt;</code>, <code>send</code> / <code>recv</code>.</td></tr>
+<tr><td>CON-3</td><td>Mutex / sync</td><td><code>mutex</code>, scoped locking.</td></tr>
+<tr><td>CON-4</td><td>Race prevention</td><td>Borrow-style analysis and/or TSan-oriented codegen.</td></tr>
 </tbody>
 </table>
 </div>
 <p><strong>Exit criteria:</strong> Two threads communicate over a channel without data races. (Classic split: logic thread vs render
 thread becomes expressible.)</p>
 <hr>
-<h3 id="v050--standard-library--polish"><a class="header" href="#v050--standard-library--polish">v0.5.0 — Standard library &amp; polish</a></h3>
+<h3 id="std--standard-library--polish"><a class="header" href="#std--standard-library--polish">STD — Standard library &amp; polish</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>Notes</th></tr>
+<tr><th>ID</th><th>Feature</th><th>Notes</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.5.1</td><td><code>match</code> / switch</td><td>Pattern matching on enums and values.</td></tr>
-<tr><td>v0.5.2</td><td>Stdlib: math</td><td>Trig, log, pow.</td></tr>
-<tr><td>v0.5.3</td><td>Stdlib: collections</td><td>Vec, HashMap, string builder.</td></tr>
-<tr><td>v0.5.4</td><td>Stdlib: io</td><td>File read/write, networking basics.</td></tr>
-<tr><td>v0.5.5</td><td>Stdlib: cli</td><td>Argument parsing.</td></tr>
-<tr><td>v0.5.6</td><td>Match destructuring</td><td>Struct fields, enum variants.</td></tr>
-<tr><td>v0.5.7</td><td>Graphics polish</td><td>Use <code>Result</code>, richer <code>gfx</code> (sprites, camera2D, mesh helpers) without hiding SDL/GL. Shader hot reload moved here from v0.2.10.</td></tr>
+<tr><td>STD-1</td><td><code>match</code> / switch</td><td>Pattern matching on enums and values.</td></tr>
+<tr><td>STD-2</td><td>Stdlib: math</td><td>Trig, log, pow.</td></tr>
+<tr><td>STD-3</td><td>Stdlib: collections</td><td>Vec, HashMap, string builder.</td></tr>
+<tr><td>STD-4</td><td>Stdlib: io</td><td>File read/write, networking basics.</td></tr>
+<tr><td>STD-5</td><td>Stdlib: cli</td><td>Argument parsing.</td></tr>
+<tr><td>STD-6</td><td>Match destructuring</td><td>Struct fields, enum variants.</td></tr>
+<tr><td>STD-7</td><td>Graphics polish</td><td>Use <code>Result</code>, richer <code>gfx</code> (sprites, camera2D, mesh helpers) without hiding SDL/GL. Shader hot reload moved here from FFI-10.</td></tr>
 </tbody>
 </table>
 </div>
 <hr>
-<h3 id="v060--tooling--ecosystem"><a class="header" href="#v060--tooling--ecosystem">v0.6.0 — Tooling &amp; ecosystem</a></h3>
+<h3 id="tool--tooling--ecosystem"><a class="header" href="#tool--tooling--ecosystem">TOOL — Tooling &amp; ecosystem</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved</th></tr>
+<tr><th>ID</th><th>Feature</th><th>What’s involved</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.6.1</td><td>Package manager</td><td><code>nitid pkg</code>, versioned deps, registry later.</td></tr>
-<tr><td>v0.6.2</td><td>Real build system</td><td>Replace ad-hoc link flags; multi-package projects.</td></tr>
-<tr><td>v0.6.3</td><td>C bindgen / <code>@cImport</code>-style</td><td>Generate bindings from headers; SDL3/Vulkan/etc. become cheap.</td></tr>
-<tr><td>v0.6.4</td><td>Formatter and docs</td><td><code>nitid fmt</code>, <code>nitid doc</code>. The LSP is pulled forward out of this row; see Editor support below.</td></tr>
-<tr><td>v0.6.5</td><td>Optional backends</td><td>Raylib/sokol as alternative “batteries” packages—not core requirements.</td></tr>
+<tr><td>TOOL-1</td><td>Package manager</td><td><code>nitid pkg</code>, versioned deps, registry later.</td></tr>
+<tr><td>TOOL-2</td><td>Real build system</td><td>Replace ad-hoc link flags; multi-package projects.</td></tr>
+<tr><td>TOOL-3</td><td>C bindgen / <code>@cImport</code>-style</td><td>Generate bindings from headers; SDL3/Vulkan/etc. become cheap.</td></tr>
+<tr><td>TOOL-4</td><td>Formatter and docs</td><td><code>nitid fmt</code>, <code>nitid doc</code>. The LSP is pulled forward out of this row; see Editor support below.</td></tr>
+<tr><td>TOOL-5</td><td>Optional backends</td><td>Raylib/sokol as alternative “batteries” packages—not core requirements.</td></tr>
 </tbody>
 </table>
 </div>
@@ -824,22 +829,22 @@ thread becomes expressible.)</p>
 (<code>nitid check --json</code>) ship in <code>0.2.6</code>. The <code>nitid-ls</code> MVP, navigation and completion remain future work; the full
 step list is in <a href="#ide-integration-jetbrains--lsp">IDE integration</a>.</p>
 <hr>
-<h3 id="v070--nice-to-have"><a class="header" href="#v070--nice-to-have">v0.7.0 — Nice to have</a></h3>
+<h3 id="nice--nice-to-have"><a class="header" href="#nice--nice-to-have">NICE — Nice to have</a></h3>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>#</th><th>Feature</th><th>What’s involved</th></tr>
+<tr><th>ID</th><th>Feature</th><th>What’s involved</th></tr>
 </thead>
 <tbody>
-<tr><td>v0.7.1</td><td>Struct tags</td><td>Optional field metadata (<code>age: u8 "json:\"age\""</code>); reflection / CT API.</td></tr>
-<tr><td>v0.7.2</td><td>Embed file → variable</td><td><code>go:embed</code>-style inclusion (shaders, assets).</td></tr>
-<tr><td>v0.7.3</td><td>I256 / U256 runtime</td><td>Soft wide integers in C runtime.</td></tr>
-<tr><td>v0.7.4</td><td>F8 / F16 runtime</td><td>Soft or hardware <code>_Float16</code> wrappers.</td></tr>
+<tr><td>NICE-1</td><td>Struct tags</td><td>Optional field metadata (<code>age: u8 "json:\"age\""</code>); reflection / CT API.</td></tr>
+<tr><td>NICE-2</td><td>Embed file → variable</td><td><code>go:embed</code>-style inclusion (shaders, assets).</td></tr>
+<tr><td>NICE-3</td><td>I256 / U256 runtime</td><td>Soft wide integers in C runtime.</td></tr>
+<tr><td>NICE-4</td><td>F8 / F16 runtime</td><td>Soft or hardware <code>_Float16</code> wrappers.</td></tr>
 </tbody>
 </table>
 </div>
 <hr>
-<h3 id="v100--stability"><a class="header" href="#v100--stability">v1.0.0 — Stability</a></h3>
+<h3 id="stable--stability-10"><a class="header" href="#stable--stability-10">STABLE — Stability (1.0)</a></h3>
 <ul>
 <li>Language + FFI layout rules spec frozen enough for external bindings. Decide once and for all whether <code>repr(C)</code> gets resurrected as an FFI-safety lint (rejected fields must be C-compatible) — default layout already matches C.</li>
 <li>Stdlib and <code>gfx</code>/<code>sdl</code>/<code>gl</code> packages versioned with compatibility promises.</li>
@@ -859,17 +864,6 @@ live in the bundled <code>gfx</code> package (<code>stdlib/gfx/</code>), with <c
 sketch.</li>
 <li><strong>Error style pre-match</strong> — SDL/GL examples may use <code>bool</code> + last-error or simple status enums until <code>Result</code>/<code>match</code>
 land.</li>
-</ol>
-<hr>
-<h2 id="v02-delivery-order-historical"><a class="header" href="#v02-delivery-order-historical">v0.2 delivery order (historical)</a></h2>
-<ol>
-<li><code>extern "C"</code> + link flags + hello <code>SDL_Init</code> / <code>SDL_Quit</code> — done.</li>
-<li>Opaque types + structs + event poll loop + window clear — done.</li>
-<li>Software framebuffer present path + plasma/fire demo — done.</li>
-<li><code>SDL_GL_CreateContext</code> + GL function loading + triangle — done.</li>
-<li>Shader from source + uniform time — done.</li>
-<li>Thin <code>gfx</code> API on top; keep raw SDL/GL public — done in <code>0.2.7</code> as flat <code>sdl</code> / <code>gl</code> / <code>gfx</code> packages.</li>
-<li>README gifs + “how to link on Linux/macOS/Windows” — GIF, screenshot and per-OS notes done.</li>
 </ol>
 <hr>
 <h2 id="non-goals-near-term"><a class="header" href="#non-goals-near-term">Non-goals (near term)</a></h2>

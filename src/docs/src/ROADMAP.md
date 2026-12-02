@@ -28,12 +28,19 @@ suite passes, plus 83 C runtime cases.
 Release notes live in `CHANGELOG.md`. The playground is published at
 <https://paolostefan.github.io/nitid/playground/> and the book at <https://paolostefan.github.io/nitid/>.
 
+## Versioning
+
+The crate version and the language version are the same number. `Cargo.toml` is authoritative and `nitid --version`
+reports it; a release may close several roadmap items at once.
+
+Roadmap item IDs (`MOD-1`, `FFI-7`, `STD-7`, …) are stable feature labels, not versions. They name work, not releases.
+
 **North Star (intermediate, met):** the plan was to write a small demo (plasma / fire / GL triangle + shaders) in
 roughly 100–150 lines—low-level and explicit, with minimal boilerplate—Amiga-era C energy, modern tooling. Both
 halves exist: `examples/fire.nt` is 151 lines, `samples/sdl_plasma.nt` is the plasma variant.
 
-**Note on resources:** Before v0.3, resource lifetime is **manual and explicit** (`SDL_Destroy*`, `free`, etc.). RAII /
-safe references land in v0.3 and upgrade the graphics layer; they do not block the first demos.
+**Note on resources:** Before the MEM milestone, resource lifetime is **manual and explicit** (`SDL_Destroy*`, `free`, etc.). RAII /
+safe references land in the MEM milestone and upgrade the graphics layer; they do not block the first demos.
 
 ---
 
@@ -61,42 +68,42 @@ safe references land in v0.3 and upgrade the graphics layer; they do not block t
 
 ## Development roadmap
 
-### Release status — v0.2.x in 0.2.7
+### Release status — FFI milestone in 0.2.7
 
-The `v0.2.N` labels below are plan items, not crate versions. This is where each one stands in `0.2.7`.
+The item IDs below are feature labels, not crate or language versions. This is where each one stands in release `0.2.7`.
 
 | Item | State | Reality in 0.2.7 |
 |------|-------|------------------|
-| v0.2.1 | done | `extern "C"` declarations and `link_lib`; the ABI is the generated C's own. |
-| v0.2.2 | done | `T *` / `mut T *`, pointer arithmetic, `nil`, `unsafe`. No pointer-to-pointer declarations; no cast syntax. Deferred beyond v0.2. |
-| v0.2.3 | deferred | Opaque structs, `packed`, `align(N)`. `sizeof` / `alignof` deferred beyond v0.2. |
-| v0.2.4 | done | `type F = fn (...)` typedefs usable as parameter and variable types; `unsafe` for deref and FFI; strings pass as `u8 *`. Still no way to obtain a function pointer value; deferred beyond v0.2. |
-| v0.2.5 | deferred | `link_lib "SDL3"` and friends. `pkg-config` deferred beyond v0.2. |
-| v0.2.6 | done | `compile_source`, `nitid-wasm` and the browser playground. |
-| v0.2.7 | done | Bundled `sdl` package: lifecycle, window, renderer, texture, event, timing and GL-context wrappers. |
-| v0.2.8 | done | Bundled `gfx.Canvas` with `set_pixel`, `get_pixel`, `fill`, `fill_rect`, `blit`, `present` and vsync. |
-| v0.2.9 | done | Vendored glad 2.0.8 (compatibility profile 2.1) + `runtime/nitid/gl_shim.c`; `examples/gl_triangle.nt`. |
-| v0.2.10 | partial | `gfx.Shader` loads vertex and fragment files and sets uniforms. Hot reload is explicitly deferred to `v0.5.7`. |
-| v0.2.11 | done | Bundled flat `sdl`, `gl` and `gfx` packages, resolved from `NITID_STDLIB`, `stdlib/` or the embedded fallback. |
-| v0.2.12 | done | Window, fire/plasma, input/vsync demo, GL triangle with file shaders and a mouse uniform, `assets/fire.gif` and `assets/gl-triangle.png`. |
+| FFI-1 | done | `extern "C"` declarations and `link_lib`; the ABI is the generated C's own. |
+| FFI-2 | done | `T *` / `mut T *`, pointer arithmetic, `nil`, `unsafe`. No pointer-to-pointer declarations; no cast syntax. Deferred beyond the FFI milestone. |
+| FFI-3 | deferred | Opaque structs, `packed`, `align(N)`. `sizeof` / `alignof` deferred beyond the FFI milestone. |
+| FFI-4 | done | `type F = fn (...)` typedefs usable as parameter and variable types; `unsafe` for deref and FFI; strings pass as `u8 *`. Still no way to obtain a function pointer value; deferred beyond the FFI milestone. |
+| FFI-5 | deferred | `link_lib "SDL3"` and friends. `pkg-config` deferred beyond the FFI milestone. |
+| FFI-6 | done | `compile_source`, `nitid-wasm` and the browser playground. |
+| FFI-7 | done | Bundled `sdl` package: lifecycle, window, renderer, texture, event, timing and GL-context wrappers. |
+| FFI-8 | done | Bundled `gfx.Canvas` with `set_pixel`, `get_pixel`, `fill`, `fill_rect`, `blit`, `present` and vsync. |
+| FFI-9 | done | Vendored glad 2.0.8 (compatibility profile 2.1) + `runtime/nitid/gl_shim.c`; `examples/gl_triangle.nt`. |
+| FFI-10 | partial | `gfx.Shader` loads vertex and fragment files and sets uniforms. Hot reload is explicitly deferred to `STD-7`. |
+| FFI-11 | done | Bundled flat `sdl`, `gl` and `gfx` packages, resolved from `NITID_STDLIB`, `stdlib/` or the embedded fallback. |
+| FFI-12 | done | Window, fire/plasma, input/vsync demo, GL triangle with file shaders and a mouse uniform, `assets/fire.gif` and `assets/gl-triangle.png`. |
 
-### v0.1.0 — Module system
+### MOD — Module system
 
-| #      | Feature                      | What’s involved                                                                              |
+| ID     | Feature                      | What’s involved                                                                              |
 |--------|------------------------------|----------------------------------------------------------------------------------------------|
-| v0.1.1 | File-level import resolution | `import Foo` → find package files, parse, merge into package symbol table.                   |
-| v0.1.2 | Qualified access             | `Foo.someFunc()` — parse + sema against imported package.                                    |
-| v0.1.3 | Import aliasing              | `import Foo as f` → `f.someFunc()`; aliases resolve to the real package before name mangling. |
-| v0.1.4 | Multi-file compilation       | Dependency graph (DFS). One `.c` per source file; foreign prototypes; CMake lists all files. |
-| v0.1.5 | Name conflict detection      | Duplicate symbols across imports → error (real package name, not alias). **Open**: `merge_contexts` is last-one-wins today (`src/lib.rs`). |
-| v0.1.6 | Mangled C names for imports  | Prefix imported fns in C output (`Math_multiply`) to avoid flat-namespace clashes. Covered by `samples/package/v0.2.0-alias-mangling/`. |
+| MOD-1 | File-level import resolution | `import Foo` → find package files, parse, merge into package symbol table.                   |
+| MOD-2 | Qualified access             | `Foo.someFunc()` — parse + sema against imported package.                                    |
+| MOD-3 | Import aliasing              | `import Foo as f` → `f.someFunc()`; aliases resolve to the real package before name mangling. |
+| MOD-4 | Multi-file compilation       | Dependency graph (DFS). One `.c` per source file; foreign prototypes; CMake lists all files. |
+| MOD-5 | Name conflict detection      | Duplicate symbols across imports → error (real package name, not alias). **Open**: `merge_contexts` is last-one-wins today (`src/lib.rs`). |
+| MOD-6 | Mangled C names for imports  | Prefix imported fns in C output (`Math_multiply`) to avoid flat-namespace clashes. Covered by `samples/package/v0.2.0-alias-mangling/`. |
 
 **Exit criteria:** `import Math; Math.sqrt(16)` works across two `.nt` files. Two packages can export the same function
-name without linker conflicts. Shipped for v0.1.1–v0.1.4 and v0.1.6; v0.1.5 is still open.
+name without linker conflicts. Shipped for MOD-1–MOD-4 and MOD-6; MOD-5 is still open.
 
 ---
 
-### v0.2.0 — FFI, raw memory & graphics
+### FFI — FFI, raw memory & graphics
 
 Goal: open a window, draw via **software framebuffer** and/or **OpenGL shaders**, pump events, link **SDL3**—without
 drowning in boilerplate. Graphics is a first-class milestone, not a side quest. Shipped in `0.2.7` for the window,
@@ -104,27 +111,27 @@ framebuffer, input, vsync and GL paths; only shader hot reload remains open.
 
 #### Language / compiler
 
-| #      | Feature                          | What’s involved / what shipped in 0.2.7 |
+| ID     | Feature                          | What’s involved / what shipped in 0.2.7 |
 |--------|----------------------------------|------------------------------------------|
-| v0.2.1 | `extern "C"` / foreign functions | Done. Declarations in Nitid, calls emitted as C calls; the ABI is the generated C's. |
-| v0.2.2 | Raw pointers                     | Done for one level: `T *` / `mut T *`, load/store under `unsafe`, arithmetic, `nil`. No pointer-to-pointer declarations; no cast syntax, though assigning one pointer type to another converts implicitly as in C. |
-| v0.2.3 | Opaque types & layout            | Done: `opaque struct`, `packed`, `align(N)`; struct layout is C-compatible (declaration order preserved). `sizeof` / `alignof` are deliberately absent from the language — wrap the C macro in a shim when an FFI signature needs them. Rust-style `repr(C)` stays deferred. |
-| v0.2.4 | C-compatible extras              | Done: string literals pass as `u8 *`; `type F = fn (...)` typedefs work as parameter and variable types; deref and FFI require `unsafe`. There is still no way to obtain a function pointer value. |
-| v0.2.5 | Link flags / build glue          | Partial: `link_lib "SDL3"` and friends become CMake link entries. No `pkg-config`. A small C shim is supported and used (see v0.2.9). |
-| v0.2.6 | Playground / compile to string   | Done in `0.2.6`: `compile_source` for embedders, `nitid-wasm` for the browser, playground under `playground/`. |
+| FFI-1 | `extern "C"` / foreign functions | Done. Declarations in Nitid, calls emitted as C calls; the ABI is the generated C's. |
+| FFI-2 | Raw pointers                     | Done for one level: `T *` / `mut T *`, load/store under `unsafe`, arithmetic, `nil`. No pointer-to-pointer declarations; no cast syntax, though assigning one pointer type to another converts implicitly as in C. |
+| FFI-3 | Opaque types & layout            | Done: `opaque struct`, `packed`, `align(N)`; struct layout is C-compatible (declaration order preserved). `sizeof` / `alignof` are deliberately absent from the language — wrap the C macro in a shim when an FFI signature needs them. Rust-style `repr(C)` stays deferred. |
+| FFI-4 | C-compatible extras              | Done: string literals pass as `u8 *`; `type F = fn (...)` typedefs work as parameter and variable types; deref and FFI require `unsafe`. There is still no way to obtain a function pointer value. |
+| FFI-5 | Link flags / build glue          | Partial: `link_lib "SDL3"` and friends become CMake link entries. No `pkg-config`. A small C shim is supported and used (see FFI-9). |
+| FFI-6 | Playground / compile to string   | Done in `0.2.6`: `compile_source` for embedders, `nitid-wasm` for the browser, playground under `playground/`. |
 
 #### Graphics stack (SDL3 + SW framebuffer + OpenGL from day one)
 
-| #       | Feature                            | What’s involved / what shipped in 0.2.7 |
+| ID      | Feature                            | What’s involved / what shipped in 0.2.7 |
 |---------|------------------------------------|------------------------------------------|
-| v0.2.7  | SDL3 bindings (minimal)            | Done: bundled `sdl` package wraps the entry points the demos need (`init`, window, renderer, texture, events, timing, GL context). `extern "C"` and raw pointers stay available. |
-| v0.2.8  | Software framebuffer path          | Done: `gfx.Canvas` provides `set_pixel`, `get_pixel`, `fill`, `fill_rect`, `blit` and `present`; `examples/fire.nt` and `examples/gfx_input.nt` use them. |
-| v0.2.9  | OpenGL path                        | Done: vendored **glad 2.0.8** (compatibility profile 2.1) under `runtime/3rd_party/glad/`, loaded by `runtime/nitid/gl_shim.c`. Clear, VBO, shader compile/link and draw are in `examples/gl_triangle.nt`. |
-| v0.2.10 | Shader workflow                    | Partial: `gfx.Shader` loads GLSL from files and `glUniform*` sets uniforms. Hot reload is deferred to `v0.5.7`. |
-| v0.2.11 | `std.ffi` + experimental `std.gfx` | Done as flat packages `sdl`, `gl` and `gfx` (no dotted imports). They resolve from `NITID_STDLIB`, `stdlib/` or the embedded fallback. |
-| v0.2.12 | Killer examples                    | Done: window + clear, fire/plasma, input/vsync `gfx_input` demo, colored GL triangle with file shaders and a mouse uniform, and `assets/` GIF/PNG. |
+| FFI-7  | SDL3 bindings (minimal)            | Done: bundled `sdl` package wraps the entry points the demos need (`init`, window, renderer, texture, events, timing, GL context). `extern "C"` and raw pointers stay available. |
+| FFI-8  | Software framebuffer path          | Done: `gfx.Canvas` provides `set_pixel`, `get_pixel`, `fill`, `fill_rect`, `blit` and `present`; `examples/fire.nt` and `examples/gfx_input.nt` use them. |
+| FFI-9  | OpenGL path                        | Done: vendored **glad 2.0.8** (compatibility profile 2.1) under `runtime/3rd_party/glad/`, loaded by `runtime/nitid/gl_shim.c`. Clear, VBO, shader compile/link and draw are in `examples/gl_triangle.nt`. |
+| FFI-10 | Shader workflow                    | Partial: `gfx.Shader` loads GLSL from files and `glUniform*` sets uniforms. Hot reload is deferred to `STD-7`. |
+| FFI-11 | `std.ffi` + experimental `std.gfx` | Done as flat packages `sdl`, `gl` and `gfx` (no dotted imports). They resolve from `NITID_STDLIB`, `stdlib/` or the embedded fallback. |
+| FFI-12 | Killer examples                    | Done: window + clear, fire/plasma, input/vsync `gfx_input` demo, colored GL triangle with file shaders and a mouse uniform, and `assets/` GIF/PNG. |
 
-**Design rules for v0.2**
+**Design rules for the FFI milestone**
 
 - **Two visible layers:** flat `sdl.*` / `gl.*` packages (almost 1:1 C) and `gfx.*` (comfortable; `.raw()` always
   available). Both ship in `stdlib/`.
@@ -142,63 +149,63 @@ framebuffer, input, vsync and GL paths; only shader hot reload remains open.
   checker runs in CI yet.
 - A dangling FFI mistake is still UB in `unsafe` paths; safe Nitid code does not call raw SDL/GL without `unsafe`.
 
-**Explicitly deferred out of v0.2:** full RAII, borrow checker, rich `Result` ergonomics (can use error codes),
+**Explicitly deferred out of the FFI milestone:** full RAII, borrow checker, rich `Result` ergonomics (can use error codes),
 generics/traits, package manager, auto-bindgen.
 
 ---
 
-### v0.3.0 — Memory safety
+### MEM — Memory safety
 
-| #      | Feature                  | What’s involved                                                                                                     |
+| ID     | Feature                  | What’s involved                                                                                                     |
 |--------|--------------------------|---------------------------------------------------------------------------------------------------------------------|
-| v0.3.1 | Scoped allocation / RAII | `scope { ... }` or equivalent; drop at block exit; arenas with auto-cleanup.                                        |
-| v0.3.2 | Safe reference types     | `ref T` (or `&T` / `&mut T` spelling TBD); borrow regions or ref-count as designed; checked deref where applicable. |
-| v0.3.3 | Null prevention          | `T?` / Option—no deref without check (or `match` when available).                                                   |
-| v0.3.4 | Buffer overflow checks   | All `a[i]` (and string index) through bounds checks; panic on violation.                                            |
-| v0.3.5 | Graphics upgrade         | `Window`, `Shader`, `Texture`, GL objects with `drop`; frame arenas for per-frame data; keep unsafe escape hatches. |
+| MEM-1 | Scoped allocation / RAII | `scope { ... }` or equivalent; drop at block exit; arenas with auto-cleanup.                                        |
+| MEM-2 | Safe reference types     | `ref T` (or `&T` / `&mut T` spelling TBD); borrow regions or ref-count as designed; checked deref where applicable. |
+| MEM-3 | Null prevention          | `T?` / Option—no deref without check (or `match` when available).                                                   |
+| MEM-4 | Buffer overflow checks   | All `a[i]` (and string index) through bounds checks; panic on violation.                                            |
+| MEM-5 | Graphics upgrade         | `Window`, `Shader`, `Texture`, GL objects with `drop`; frame arenas for per-frame data; keep unsafe escape hatches. |
 
 **Exit criteria:** Dangling pointer or OOB in *safe* code → runtime panic (or compile-time rejection), not silent UB.
 SDL/GL wrappers can be used mostly without manual destroy in the common path.
 
 ---
 
-### v0.4.0 — Concurrency
+### CON — Concurrency
 
-| #      | Feature         | Approach                                                     |
+| ID     | Feature         | Approach                                                     |
 |--------|-----------------|--------------------------------------------------------------|
-| v0.4.1 | Thread spawn    | `spawn f(args)` → `pthread_create` (or platform equivalent). |
-| v0.4.2 | Channels        | `chan<T>`, `send` / `recv`.                                  |
-| v0.4.3 | Mutex / sync    | `mutex`, scoped locking.                                     |
-| v0.4.4 | Race prevention | Borrow-style analysis and/or TSan-oriented codegen.          |
+| CON-1 | Thread spawn    | `spawn f(args)` → `pthread_create` (or platform equivalent). |
+| CON-2 | Channels        | `chan<T>`, `send` / `recv`.                                  |
+| CON-3 | Mutex / sync    | `mutex`, scoped locking.                                     |
+| CON-4 | Race prevention | Borrow-style analysis and/or TSan-oriented codegen.          |
 
 **Exit criteria:** Two threads communicate over a channel without data races. (Classic split: logic thread vs render
 thread becomes expressible.)
 
 ---
 
-### v0.5.0 — Standard library & polish
+### STD — Standard library & polish
 
-| #      | Feature             | Notes                                                                               |
+| ID     | Feature             | Notes                                                                               |
 |--------|---------------------|-------------------------------------------------------------------------------------|
-| v0.5.1 | `match` / switch    | Pattern matching on enums and values.                                               |
-| v0.5.2 | Stdlib: math        | Trig, log, pow.                                                                     |
-| v0.5.3 | Stdlib: collections | Vec, HashMap, string builder.                                                       |
-| v0.5.4 | Stdlib: io          | File read/write, networking basics.                                                 |
-| v0.5.5 | Stdlib: cli         | Argument parsing.                                                                   |
-| v0.5.6 | Match destructuring | Struct fields, enum variants.                                                       |
-| v0.5.7 | Graphics polish     | Use `Result`, richer `gfx` (sprites, camera2D, mesh helpers) without hiding SDL/GL. Shader hot reload moved here from v0.2.10. |
+| STD-1 | `match` / switch    | Pattern matching on enums and values.                                               |
+| STD-2 | Stdlib: math        | Trig, log, pow.                                                                     |
+| STD-3 | Stdlib: collections | Vec, HashMap, string builder.                                                       |
+| STD-4 | Stdlib: io          | File read/write, networking basics.                                                 |
+| STD-5 | Stdlib: cli         | Argument parsing.                                                                   |
+| STD-6 | Match destructuring | Struct fields, enum variants.                                                       |
+| STD-7 | Graphics polish     | Use `Result`, richer `gfx` (sprites, camera2D, mesh helpers) without hiding SDL/GL. Shader hot reload moved here from FFI-10. |
 
 ---
 
-### v0.6.0 — Tooling & ecosystem
+### TOOL — Tooling & ecosystem
 
-| #      | Feature                      | What’s involved                                                         |
+| ID     | Feature                      | What’s involved                                                         |
 |--------|------------------------------|-------------------------------------------------------------------------|
-| v0.6.1 | Package manager              | `nitid pkg`, versioned deps, registry later.                            |
-| v0.6.2 | Real build system            | Replace ad-hoc link flags; multi-package projects.                      |
-| v0.6.3 | C bindgen / `@cImport`-style | Generate bindings from headers; SDL3/Vulkan/etc. become cheap.          |
-| v0.6.4 | Formatter and docs           | `nitid fmt`, `nitid doc`. The LSP is pulled forward out of this row; see Editor support below. |
-| v0.6.5 | Optional backends            | Raylib/sokol as alternative “batteries” packages—not core requirements. |
+| TOOL-1 | Package manager              | `nitid pkg`, versioned deps, registry later.                            |
+| TOOL-2 | Real build system            | Replace ad-hoc link flags; multi-package projects.                      |
+| TOOL-3 | C bindgen / `@cImport`-style | Generate bindings from headers; SDL3/Vulkan/etc. become cheap.          |
+| TOOL-4 | Formatter and docs           | `nitid fmt`, `nitid doc`. The LSP is pulled forward out of this row; see Editor support below. |
+| TOOL-5 | Optional backends            | Raylib/sokol as alternative “batteries” packages—not core requirements. |
 
 ---
 
@@ -220,18 +227,18 @@ step list is in [IDE integration](IDE-integration.md).
 
 ---
 
-### v0.7.0 — Nice to have
+### NICE — Nice to have
 
-| #      | Feature               | What’s involved                                                          |
+| ID     | Feature               | What’s involved                                                          |
 |--------|-----------------------|--------------------------------------------------------------------------|
-| v0.7.1 | Struct tags           | Optional field metadata (`age: u8 "json:\"age\""`); reflection / CT API. |
-| v0.7.2 | Embed file → variable | `go:embed`-style inclusion (shaders, assets).                            |
-| v0.7.3 | I256 / U256 runtime   | Soft wide integers in C runtime.                                         |
-| v0.7.4 | F8 / F16 runtime      | Soft or hardware `_Float16` wrappers.                                    |
+| NICE-1 | Struct tags           | Optional field metadata (`age: u8 "json:\"age\""`); reflection / CT API. |
+| NICE-2 | Embed file → variable | `go:embed`-style inclusion (shaders, assets).                            |
+| NICE-3 | I256 / U256 runtime   | Soft wide integers in C runtime.                                         |
+| NICE-4 | F8 / F16 runtime      | Soft or hardware `_Float16` wrappers.                                    |
 
 ---
 
-### v1.0.0 — Stability
+### STABLE — Stability (1.0)
 
 - Language + FFI layout rules spec frozen enough for external bindings. Decide once and for all whether `repr(C)` gets resurrected as an FFI-safety lint (rejected fields must be C-compatible) — default layout already matches C.
 - Stdlib and `gfx`/`sdl`/`gl` packages versioned with compatibility promises.
@@ -252,18 +259,6 @@ step list is in [IDE integration](IDE-integration.md).
    sketch.
 4. **Error style pre-match** — SDL/GL examples may use `bool` + last-error or simple status enums until `Result`/`match`
    land.
-
----
-
-## v0.2 delivery order (historical)
-
-1. `extern "C"` + link flags + hello `SDL_Init` / `SDL_Quit` — done.
-2. Opaque types + structs + event poll loop + window clear — done.
-3. Software framebuffer present path + plasma/fire demo — done.
-4. `SDL_GL_CreateContext` + GL function loading + triangle — done.
-5. Shader from source + uniform time — done.
-6. Thin `gfx` API on top; keep raw SDL/GL public — done in `0.2.7` as flat `sdl` / `gl` / `gfx` packages.
-7. README gifs + “how to link on Linux/macOS/Windows” — GIF, screenshot and per-OS notes done.
 
 ---
 

@@ -2,7 +2,7 @@
   "name": "nitid-playground",
   "private": true,
   "type": "module",
-  "version": "0.2.5",
+  "version": "0.2.7",
   "description": "Browser playground for the Nitid transpiler, powered by the real WASM compiler",
   "scripts": {
     "build:wasm": "npx --yes wasm-pack@0.13.1 build ../wasm --target web --release --out-dir pkg --out-name nitid_wasm",

@@ -11,7 +11,7 @@ tests/
 ├── common/mod.rs   # Shared test helpers (batch runners, expectation parsing)
 ├── valid.rs        # Compiles every top-level sample, expecting success
 ├── errors.rs       # Compiles every sample/errors/ file, expecting a stated failure
-└── packages.rs     # Package/module system tests (v0.1.1–v0.1.6)
+└── packages.rs     # Package/module system tests (MOD-1–MOD-6)
 ```
 
 ## How the tests find the samples
@@ -70,9 +70,10 @@ error) and is not checked by the tests.
 
 ## Package samples — `tests/packages.rs`
 
-The `samples/package/` directory contains multi-file package samples, each in a **version-focused subdirectory** named
-after the roadmap feature it exercises (`v0.1.1-basic-import/`, `v0.1.2-qualified-access/`, etc.). Every subdirectory
-that contains a `main.nt` entry point is automatically discovered and compiled.
+The `samples/package/` directory contains multi-file package samples, each in a subdirectory named after the roadmap
+feature it exercises. Directory names keep their historical labels (`v0.1.1-basic-import/`, `v0.1.2-qualified-access/`,
+etc.); the roadmap now calls those items `MOD-1`, `MOD-2`, and so on. Every subdirectory that contains a `main.nt` entry
+point is automatically discovered and compiled.
 
 ```
 samples/package/
@@ -152,8 +153,8 @@ transpiler rather than a single stage.
 - **Top-level `samples/*.nt`** → must compile cleanly (fails `valid.rs` otherwise).
 - **`samples/errors/*.nt`** → must fail to compile; add a `// expect:` or `// expect-contains:` header (unless you
   accept any error) so `errors.rs` knows the expected failure mode.
-- **`samples/package/<version-*>/`** → must compile cleanly via `main.nt` entry point (fails `packages.rs` otherwise).
-  Each subdirectory should be named after the roadmap feature it tests (e.g. `v0.1.1-basic-import/`).
-  Package files use `package Foo;` declarations and `import Foo;` statements.
+- **`samples/package/<feature>/`** → must compile cleanly via `main.nt` entry point (fails `packages.rs` otherwise).
+  Each subdirectory should be named after the roadmap feature it tests (e.g. `v0.1.1-basic-import/`; the roadmap calls
+  that item `MOD-1`). Package files use `package Foo;` declarations and `import Foo;` statements.
 
 Files are sorted by path and filtered by the `.nt` extension before batch compilation, so ordering is deterministic.

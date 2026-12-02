@@ -41,7 +41,7 @@ struct TranspileResult<'a> {
 /// Shape:
 ///
 /// ```json
-/// {"version":"0.2.5","cmake":"...","c_files":[{"name":"hello.c","content":"..."}],
+/// {"version":"0.2.7","cmake":"...","c_files":[{"name":"hello.c","content":"..."}],
 ///  "diagnostics":[{"file":"playground.nt","line":1,"col":1,"phase":"semantic","message":"...","hint":null}]}
 /// ```
 #[wasm_bindgen]

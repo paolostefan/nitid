@@ -13,7 +13,7 @@ cargo test -p nitid-wasm
 
 ```json
 {
-  "version": "0.2.5",
+  "version": "0.2.7",
   "cmake": "cmake_minimum_required(...)",
   "c_files": [{ "name": "playground.c", "content": "..." }],
   "diagnostics": [

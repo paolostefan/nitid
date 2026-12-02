@@ -24,6 +24,9 @@ All notable changes to Nitid are documented in this file. The format follows
 - `examples/fire.nt` now uses `gfx.Canvas` instead of a private SDL wrapper.
 - `examples/gl_triangle.nt` loads shaders from files, enables vsync and moves the triangle with the mouse.
 - README gallery and roadmap statuses cover the bundled packages and the input/vsync demo.
+- Crate and language now share one version number. Roadmap items use stable feature IDs (`MOD-n`, `FFI-n`, `MEM-n`,
+  `CON-n`, `STD-n`, `TOOL-n`, `NICE-n`) instead of version-shaped labels.
+- `wasm`, `playground` and their docs now report `0.2.7` instead of the stale `0.2.5`.
 
 ### Fixed
 

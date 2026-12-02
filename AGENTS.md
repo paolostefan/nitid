@@ -138,8 +138,9 @@ Nothing in `samples/` is hardcoded — the suites **discover** files by scanning
   // error raised in src/sema.rs:179  // documentation only, not asserted
   ```
   First matching header line wins; no header means "any error is acceptable".
-- `samples/package/<version-feature>/main.nt` — multi-file cases; the directory name should match the roadmap item
-  it covers (`v0.1.1-basic-import/`, …). Some package tests are inline in `tests/packages.rs` and need no sample.
+- `samples/package/<feature>/main.nt` — multi-file cases; directory names keep their historical labels
+  (`v0.1.1-basic-import/`, …) while roadmap IDs use `MOD-n` / `FFI-n`. Some package tests are inline in
+  `tests/packages.rs` and need no sample.
 
 `examples/` is a second corpus with its own test (`tests/examples.rs`); it is the gallery, not test input.
 

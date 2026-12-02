@@ -16,7 +16,7 @@ use std::fmt;
 ///
 /// # Note on MSVC(R)
 /// MSVC(R) does not support 128-bit integer types, in particular math operations.
-/// As of Nitid v0.2.0, 128-bit integers are only available for other compilers.
+/// As of the FFI milestone, 128-bit integers are only available for other compilers.
 /// This is done via macros in [types.h](/runtime/types.h).
 ///
 /// # Future work
