@@ -410,15 +410,28 @@ impl Codegen {
     cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/string.c\n");
     cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/string16.c\n");
     cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/string32.c\n");
-    cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/sdl_event.c\n");
     cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/glad/gl.c\n");
-    cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/glad/gl_shim.c\n");
 
-    cmake.push_str(")\n");
+    cmake.push_str(")\n\n");
 
     cmake.push_str(
       "target_include_directories(nitid_runtime PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})\n",
     );
+
+    // The SDL/GL shims need SDL3 headers. Keep them optional so a program that
+    // does not use graphics still builds on a machine without SDL3 installed,
+    // and so the CI runtime job can build the core runtime.
+    cmake.push_str("find_path(NITID_SDL3_INCLUDE_DIR SDL3/SDL.h)\n");
+    cmake.push_str("if(NITID_SDL3_INCLUDE_DIR)\n");
+    cmake.push_str("  target_sources(nitid_runtime PRIVATE\n");
+    cmake.push_str("                 ${CMAKE_CURRENT_SOURCE_DIR}/nitid/sdl_event.c\n");
+    cmake.push_str("                 ${CMAKE_CURRENT_SOURCE_DIR}/glad/gl_shim.c)\n");
+    cmake.push_str(
+      "  target_include_directories(nitid_runtime PRIVATE ${NITID_SDL3_INCLUDE_DIR})\n",
+    );
+    cmake.push_str("else()\n");
+    cmake.push_str("  message(STATUS \"SDL3 headers not found: skipping SDL/GL runtime shims\")\n");
+    cmake.push_str("endif()\n\n");
 
     cmake.push_str(&format!("add_executable({}\n", proj_name));
     for stem in file_stems {

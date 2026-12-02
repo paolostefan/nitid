@@ -25,6 +25,11 @@ All notable changes to Nitid are documented in this file. The format follows
 - `examples/gl_triangle.nt` loads shaders from files, enables vsync and moves the triangle with the mouse.
 - README gallery and roadmap statuses cover the bundled packages and the input/vsync demo.
 
+### Fixed
+
+- The core runtime no longer requires SDL3 headers. The SDL/GL shims compile only when `SDL3/SDL.h` is found, so
+  non-graphics programs and the CI runtime job build without SDL3 installed.
+
 ## [0.2.6] - 2026-12-01
 
 ### Added
