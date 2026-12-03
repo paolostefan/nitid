@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-43769ea6.js";
+            window.path_to_searchindex_js = "searchindex-ba686f14.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -282,6 +282,9 @@ cargo run -- samples/hello.nt
 # Print generated C to stdout
 cargo run -- samples/hello.nt --emit-c
 
+# Pretty-print the generated C with clang-format
+cargo run -- samples/hello.nt --format-c
+
 # Or use the built binary directly
 ./target/debug/nitid samples/hello.nt
 </code></pre>
@@ -308,14 +311,23 @@ Arguments:
   [FILES]...  Input `.nt` source files
 
 Options:
-      --c-dir &lt;C_DIR&gt;  Directory to write generated C sources into [default: c_src]
-      --emit-c         Print emitted C to stdout instead of writing files
-      --run            After transpiling, compile and run the program
-      --cc &lt;CC&gt;        C compiler to use (passed to CMake). Defaults to `gcc`
-  -o &lt;OUTPUT&gt;          Output binary path (used with `--run`)
-  -h, --help           Print help
-  -V, --version        Print version
+      --c-dir &lt;C_DIR&gt;       Directory to write generated C sources into [default: c_src]
+      --emit-c              Print emitted C to stdout instead of writing files
+      --format-c [&lt;STYLE&gt;]  Pretty-print generated C with `clang-format` (optional style, default `file`)
+      --run                 After transpiling, compile and run the program
+      --cc &lt;CC&gt;             C compiler to use (passed to CMake). Defaults to `gcc`
+  -o &lt;OUTPUT&gt;               Output binary path (used with `--run`)
+  -h, --help                Print help
+  -V, --version             Print version
 </code></pre>
+<p><code>--format-c</code> runs <code>clang-format</code> over the generated <code>.c</code> and <code>.h</code> files, never over the vendored glad loader or the
+copied <code>runtime/nitid/</code> sources. Without a value it uses <code>--style=file</code>, so the nearest <code>.clang-format</code> wins (the
+repository ships one); pass a style such as <code>--format-c=LLVM</code> to override it. <code>NITID_CLANG_FORMAT</code> selects a
+different binary. When <code>clang-format</code> is missing the compiler warns once and writes the emitter’s own layout, so
+formatting is never a hard build dependency.</p>
+<p>The emitter already lays code out by block depth, uses two-space struct and enum bodies, and collapses blank-line
+runs. <code>--format-c</code> adds alignment and line wrapping on top; it is a post-pass over the generated text, not part of
+<code>codegen::generate</code>.</p>
 <h3 id="diagnostics"><a class="header" href="#diagnostics">Diagnostics</a></h3>
 <p>Errors print the source line, a caret at the reported position, and a hint when one is known:</p>
 <pre><code>$ nitid check samples/errors/type-mismatch-decl.nt
@@ -747,7 +759,7 @@ generics/traits, package manager, auto-bindgen.</p>
 <tr><th>ID</th><th>Feature</th><th>What’s involved</th></tr>
 </thead>
 <tbody>
-<tr><td>MEM-1</td><td>Scoped allocation / RAII</td><td><code>scope { ... }</code> or equivalent; drop at block exit; arenas with auto-cleanup.</td></tr>
+<tr><td>MEM-1</td><td>Scoped allocation / RAII</td><td>Done: <code>impl T { fn drop { ... } }</code> runs at block exit in reverse declaration order; <code>return</code>, <code>break</code> and <code>continue</code> clean up the scopes they leave. Locals only — parameters, <code>self</code>, loop element copies and C-style <code>for</code> initializers are not dropped. No <code>scope</code> keyword; arenas remain deferred.</td></tr>
 <tr><td>MEM-2</td><td>Safe reference types</td><td><code>ref T</code> (or <code>&amp;T</code> / <code>&amp;mut T</code> spelling TBD); borrow regions or ref-count as designed; checked deref where applicable.</td></tr>
 <tr><td>MEM-3</td><td>Null prevention</td><td><code>T?</code> / Option—no deref without check (or <code>match</code> when available).</td></tr>
 <tr><td>MEM-4</td><td>Buffer overflow checks</td><td>All <code>a[i]</code> (and string index) through bounds checks; panic on violation.</td></tr>
@@ -805,6 +817,7 @@ thread becomes expressible.)</p>
 <tr><td>TOOL-3</td><td>C bindgen / <code>@cImport</code>-style</td><td>Generate bindings from headers; SDL3/Vulkan/etc. become cheap.</td></tr>
 <tr><td>TOOL-4</td><td>Formatter and docs</td><td><code>nitid fmt</code>, <code>nitid doc</code>. The LSP is pulled forward out of this row; see Editor support below.</td></tr>
 <tr><td>TOOL-5</td><td>Optional backends</td><td>Raylib/sokol as alternative “batteries” packages—not core requirements.</td></tr>
+<tr><td>TOOL-6</td><td>Pretty-print generated C</td><td>Done: the emitter indents by block depth, uses two-space struct/enum bodies and normalises blank lines and trailing whitespace. Optional <code>--format-c[=STYLE]</code> runs <code>clang-format</code> over generated <code>.c</code>/<code>.h</code> only (never vendored glad or <code>runtime/nitid/</code>); <code>.clang-format</code> pins the style, <code>NITID_CLANG_FORMAT</code> overrides the binary, and a missing binary warns instead of failing.</td></tr>
 </tbody>
 </table>
 </div>
@@ -1414,6 +1427,8 @@ for (index,item : a){
 <ul>
 <li><code>self</code> refers to the struct which is calling a specific method (like in Python). No members can have this name.</li>
 <li><code>bytesize()</code> is a reserved method which calls C’s <code>sizeof()</code> to return the struct size in bytes.</li>
+<li><code>drop()</code> is a reserved method name. It takes no explicit parameters and returns nothing; the compiler calls it when a
+local value of the struct leaves its scope.</li>
 </ul>
 <h2 id="data-members"><a class="header" href="#data-members">Data members</a></h2>
 <p>A struct must contain at least one data member, any type is allowed.</p>
@@ -1505,6 +1520,48 @@ impl Circle {
 <p>Struct instances are declared just like scalar or array variables. Data members can be inlined in the declaration.</p>
 <pre><code class="language-nitid">c := Circle{ color: "red", radius: 1.5 };
 </code></pre>
+<h2 id="destructors-drop"><a class="header" href="#destructors-drop">Destructors (<code>drop</code>)</a></h2>
+<p>A struct can declare one destructor method named <code>drop</code>. It receives <code>self</code> implicitly, takes no explicit parameters,
+and returns nothing:</p>
+<pre><code class="language-nitid">extern "C" fn free(void *);
+
+struct Buffer {
+  data: mut u8 *;
+  len: u64;
+};
+
+impl Buffer {
+  fn drop {
+    unsafe { free(self.data); }
+  }
+};
+</code></pre>
+<p>The compiler calls <code>Buffer_drop(&amp;value)</code> automatically when a local <code>Buffer</code> leaves its block. This is the “or
+equivalent” form of scoped cleanup: there is no separate <code>scope</code> keyword and no explicit <code>delete</code>.</p>
+<pre><code class="language-nitid">fn render {
+  b := Buffer{ data: nil, len: 0 };
+  {
+    tmp := Buffer{ data: nil, len: 0 };
+    // tmp.drop() runs at the end of this block
+  }
+  // b.drop() runs when the function returns
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Destructors run in <strong>reverse declaration order</strong> within a scope, and inner scopes run before outer scopes.</li>
+<li>A <code>return</code> runs the destructors of every active local scope before leaving the function. A returned value is copied
+to a temporary first, so it survives the cleanup.</li>
+<li><code>break</code> and <code>continue</code> run the destructors of scopes opened inside the loop body only.</li>
+<li>Destructors cover <strong>local variables</strong>, including values bound by <code>:=</code>, explicit typed declarations, and multi-return
+assignments.</li>
+<li>Function parameters, <code>self</code>, loop element copies, and variables declared in a C-style <code>for</code> initializer are <strong>not</strong>
+dropped automatically. They are borrowed or reused values, not owned locals.</li>
+<li>A <code>drop</code> method is called once per local variable. Copying a struct does not duplicate ownership; the compiler does
+not track aliases or reference counts yet.</li>
+</ul>
+<p><code>drop</code> is not a general finalizer: it is not called for globals, and it is not called when a struct is stored inside
+another struct or an array. Those ownership rules arrive with the later memory-safety milestones.</p>
 <h2 id="accessing-members"><a class="header" href="#accessing-members">Accessing members</a></h2>
 <p>Members and methods are referenced using a dot (<code>.</code>) after the variable name.</p>
 <pre><code class="language-nitid">r := c.radius; // r type is f32
@@ -2405,6 +2462,10 @@ struct — they’re just regular functions.</p>
 <code>int main(int argc, char **argv)</code> signature regardless of what the Nitid code said.</p>
 </li>
 </ul>
+<p><strong>Layout:</strong> statements are indented by block depth (<code>Codegen::indent_level</code>, four spaces per level), struct and enum
+bodies use two spaces, and <code>tidy_c</code> runs over the finished file to trim trailing whitespace, collapse blank-line runs
+and leave one final newline. This is pure layout: the token stream is unchanged. <code>--format-c</code> in <code>src/main.rs</code> is a
+separate, optional <code>clang-format</code> pass on top.</p>
 <p><strong>Multi-return value handling:</strong></p>
 <p>Nitid functions can return multiple values (like Go or Python). C can’t do this natively, so the code generator uses
 <strong>output parameters</strong>:</p>
@@ -2443,19 +2504,21 @@ string library together.</p>
 </span><span class="boring">fn main() {
 </span>#[derive(Parser)]
 struct Cli {
-  files: Vec&lt;String&gt;,     // input .nt files
-  c_dir: String,          // output C directory (default: "c_src")
-  emit_c: bool,           // print generated C to stdout
-  run: bool,              // also compile and run
-  cc: Option&lt;String&gt;,     // C compiler to use
-  output: Option&lt;String&gt;, // output binary name
+  files: Vec&lt;String&gt;,       // input .nt files
+  c_dir: String,            // output C directory (default: "c_src")
+  emit_c: bool,             // print generated C to stdout
+  format_c: Option&lt;String&gt;, // run clang-format on the generated C
+  run: bool,                // also compile and run
+  cc: Option&lt;String&gt;,       // C compiler to use
+  output: Option&lt;String&gt;,   // output binary name
 }
 <span class="boring">}</span></code></pre>
 <p><strong>Pipeline in <code>main()</code>:</strong></p>
 <ol>
 <li>Creates <code>c_src/nitid/</code> output directory</li>
 <li>For each input file:
-a. Read the file b. Parse it → AST c. Semantic analysis d. Code generation → C files</li>
+a. Read the file b. Parse it → AST c. Semantic analysis d. Code generation → C files
+e. With <code>--format-c</code>, run <code>clang-format</code> over those C files (missing binary → warning)</li>
 <li>Copies runtime library files (e.g. <code>string.h/.c</code>) into output</li>
 <li>Writes all <code>.c</code> files and <code>CMakeLists.txt</code></li>
 <li>If <code>--run</code> is passed:

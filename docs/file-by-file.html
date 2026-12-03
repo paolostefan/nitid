@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-43769ea6.js";
+            window.path_to_searchindex_js = "searchindex-ba686f14.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -374,6 +374,10 @@ struct — they’re just regular functions.</p>
 <code>int main(int argc, char **argv)</code> signature regardless of what the Nitid code said.</p>
 </li>
 </ul>
+<p><strong>Layout:</strong> statements are indented by block depth (<code>Codegen::indent_level</code>, four spaces per level), struct and enum
+bodies use two spaces, and <code>tidy_c</code> runs over the finished file to trim trailing whitespace, collapse blank-line runs
+and leave one final newline. This is pure layout: the token stream is unchanged. <code>--format-c</code> in <code>src/main.rs</code> is a
+separate, optional <code>clang-format</code> pass on top.</p>
 <p><strong>Multi-return value handling:</strong></p>
 <p>Nitid functions can return multiple values (like Go or Python). C can’t do this natively, so the code generator uses
 <strong>output parameters</strong>:</p>
@@ -412,19 +416,21 @@ string library together.</p>
 </span><span class="boring">fn main() {
 </span>#[derive(Parser)]
 struct Cli {
-  files: Vec&lt;String&gt;,     // input .nt files
-  c_dir: String,          // output C directory (default: "c_src")
-  emit_c: bool,           // print generated C to stdout
-  run: bool,              // also compile and run
-  cc: Option&lt;String&gt;,     // C compiler to use
-  output: Option&lt;String&gt;, // output binary name
+  files: Vec&lt;String&gt;,       // input .nt files
+  c_dir: String,            // output C directory (default: "c_src")
+  emit_c: bool,             // print generated C to stdout
+  format_c: Option&lt;String&gt;, // run clang-format on the generated C
+  run: bool,                // also compile and run
+  cc: Option&lt;String&gt;,       // C compiler to use
+  output: Option&lt;String&gt;,   // output binary name
 }
 <span class="boring">}</span></code></pre>
 <p><strong>Pipeline in <code>main()</code>:</strong></p>
 <ol>
 <li>Creates <code>c_src/nitid/</code> output directory</li>
 <li>For each input file:
-a. Read the file b. Parse it → AST c. Semantic analysis d. Code generation → C files</li>
+a. Read the file b. Parse it → AST c. Semantic analysis d. Code generation → C files
+e. With <code>--format-c</code>, run <code>clang-format</code> over those C files (missing binary → warning)</li>
 <li>Copies runtime library files (e.g. <code>string.h/.c</code>) into output</li>
 <li>Writes all <code>.c</code> files and <code>CMakeLists.txt</code></li>
 <li>If <code>--run</code> is passed:

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-43769ea6.js";
+            window.path_to_searchindex_js = "searchindex-ba686f14.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -350,7 +350,7 @@ generics/traits, package manager, auto-bindgen.</p>
 <tr><th>ID</th><th>Feature</th><th>What’s involved</th></tr>
 </thead>
 <tbody>
-<tr><td>MEM-1</td><td>Scoped allocation / RAII</td><td><code>scope { ... }</code> or equivalent; drop at block exit; arenas with auto-cleanup.</td></tr>
+<tr><td>MEM-1</td><td>Scoped allocation / RAII</td><td>Done: <code>impl T { fn drop { ... } }</code> runs at block exit in reverse declaration order; <code>return</code>, <code>break</code> and <code>continue</code> clean up the scopes they leave. Locals only — parameters, <code>self</code>, loop element copies and C-style <code>for</code> initializers are not dropped. No <code>scope</code> keyword; arenas remain deferred.</td></tr>
 <tr><td>MEM-2</td><td>Safe reference types</td><td><code>ref T</code> (or <code>&amp;T</code> / <code>&amp;mut T</code> spelling TBD); borrow regions or ref-count as designed; checked deref where applicable.</td></tr>
 <tr><td>MEM-3</td><td>Null prevention</td><td><code>T?</code> / Option—no deref without check (or <code>match</code> when available).</td></tr>
 <tr><td>MEM-4</td><td>Buffer overflow checks</td><td>All <code>a[i]</code> (and string index) through bounds checks; panic on violation.</td></tr>
@@ -408,6 +408,7 @@ thread becomes expressible.)</p>
 <tr><td>TOOL-3</td><td>C bindgen / <code>@cImport</code>-style</td><td>Generate bindings from headers; SDL3/Vulkan/etc. become cheap.</td></tr>
 <tr><td>TOOL-4</td><td>Formatter and docs</td><td><code>nitid fmt</code>, <code>nitid doc</code>. The LSP is pulled forward out of this row; see Editor support below.</td></tr>
 <tr><td>TOOL-5</td><td>Optional backends</td><td>Raylib/sokol as alternative “batteries” packages—not core requirements.</td></tr>
+<tr><td>TOOL-6</td><td>Pretty-print generated C</td><td>Done: the emitter indents by block depth, uses two-space struct/enum bodies and normalises blank lines and trailing whitespace. Optional <code>--format-c[=STYLE]</code> runs <code>clang-format</code> over generated <code>.c</code>/<code>.h</code> only (never vendored glad or <code>runtime/nitid/</code>); <code>.clang-format</code> pins the style, <code>NITID_CLANG_FORMAT</code> overrides the binary, and a missing binary warns instead of failing.</td></tr>
 </tbody>
 </table>
 </div>

@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-43769ea6.js";
+            window.path_to_searchindex_js = "../searchindex-ba686f14.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b8c01391.js"></script>
@@ -185,6 +185,8 @@
 <ul>
 <li><code>self</code> refers to the struct which is calling a specific method (like in Python). No members can have this name.</li>
 <li><code>bytesize()</code> is a reserved method which calls C’s <code>sizeof()</code> to return the struct size in bytes.</li>
+<li><code>drop()</code> is a reserved method name. It takes no explicit parameters and returns nothing; the compiler calls it when a
+local value of the struct leaves its scope.</li>
 </ul>
 <h2 id="data-members"><a class="header" href="#data-members">Data members</a></h2>
 <p>A struct must contain at least one data member, any type is allowed.</p>
@@ -276,6 +278,48 @@ impl Circle {
 <p>Struct instances are declared just like scalar or array variables. Data members can be inlined in the declaration.</p>
 <pre><code class="language-nitid">c := Circle{ color: "red", radius: 1.5 };
 </code></pre>
+<h2 id="destructors-drop"><a class="header" href="#destructors-drop">Destructors (<code>drop</code>)</a></h2>
+<p>A struct can declare one destructor method named <code>drop</code>. It receives <code>self</code> implicitly, takes no explicit parameters,
+and returns nothing:</p>
+<pre><code class="language-nitid">extern "C" fn free(void *);
+
+struct Buffer {
+  data: mut u8 *;
+  len: u64;
+};
+
+impl Buffer {
+  fn drop {
+    unsafe { free(self.data); }
+  }
+};
+</code></pre>
+<p>The compiler calls <code>Buffer_drop(&amp;value)</code> automatically when a local <code>Buffer</code> leaves its block. This is the “or
+equivalent” form of scoped cleanup: there is no separate <code>scope</code> keyword and no explicit <code>delete</code>.</p>
+<pre><code class="language-nitid">fn render {
+  b := Buffer{ data: nil, len: 0 };
+  {
+    tmp := Buffer{ data: nil, len: 0 };
+    // tmp.drop() runs at the end of this block
+  }
+  // b.drop() runs when the function returns
+}
+</code></pre>
+<p>Rules:</p>
+<ul>
+<li>Destructors run in <strong>reverse declaration order</strong> within a scope, and inner scopes run before outer scopes.</li>
+<li>A <code>return</code> runs the destructors of every active local scope before leaving the function. A returned value is copied
+to a temporary first, so it survives the cleanup.</li>
+<li><code>break</code> and <code>continue</code> run the destructors of scopes opened inside the loop body only.</li>
+<li>Destructors cover <strong>local variables</strong>, including values bound by <code>:=</code>, explicit typed declarations, and multi-return
+assignments.</li>
+<li>Function parameters, <code>self</code>, loop element copies, and variables declared in a C-style <code>for</code> initializer are <strong>not</strong>
+dropped automatically. They are borrowed or reused values, not owned locals.</li>
+<li>A <code>drop</code> method is called once per local variable. Copying a struct does not duplicate ownership; the compiler does
+not track aliases or reference counts yet.</li>
+</ul>
+<p><code>drop</code> is not a general finalizer: it is not called for globals, and it is not called when a struct is stored inside
+another struct or an array. Those ownership rules arrive with the later memory-safety milestones.</p>
 <h2 id="accessing-members"><a class="header" href="#accessing-members">Accessing members</a></h2>
 <p>Members and methods are referenced using a dot (<code>.</code>) after the variable name.</p>
 <pre><code class="language-nitid">r := c.radius; // r type is f32

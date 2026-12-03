@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-43769ea6.js";
+            window.path_to_searchindex_js = "searchindex-ba686f14.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -281,6 +281,9 @@ cargo run -- samples/hello.nt
 # Print generated C to stdout
 cargo run -- samples/hello.nt --emit-c
 
+# Pretty-print the generated C with clang-format
+cargo run -- samples/hello.nt --format-c
+
 # Or use the built binary directly
 ./target/debug/nitid samples/hello.nt
 </code></pre>
@@ -307,14 +310,23 @@ Arguments:
   [FILES]...  Input `.nt` source files
 
 Options:
-      --c-dir &lt;C_DIR&gt;  Directory to write generated C sources into [default: c_src]
-      --emit-c         Print emitted C to stdout instead of writing files
-      --run            After transpiling, compile and run the program
-      --cc &lt;CC&gt;        C compiler to use (passed to CMake). Defaults to `gcc`
-  -o &lt;OUTPUT&gt;          Output binary path (used with `--run`)
-  -h, --help           Print help
-  -V, --version        Print version
+      --c-dir &lt;C_DIR&gt;       Directory to write generated C sources into [default: c_src]
+      --emit-c              Print emitted C to stdout instead of writing files
+      --format-c [&lt;STYLE&gt;]  Pretty-print generated C with `clang-format` (optional style, default `file`)
+      --run                 After transpiling, compile and run the program
+      --cc &lt;CC&gt;             C compiler to use (passed to CMake). Defaults to `gcc`
+  -o &lt;OUTPUT&gt;               Output binary path (used with `--run`)
+  -h, --help                Print help
+  -V, --version             Print version
 </code></pre>
+<p><code>--format-c</code> runs <code>clang-format</code> over the generated <code>.c</code> and <code>.h</code> files, never over the vendored glad loader or the
+copied <code>runtime/nitid/</code> sources. Without a value it uses <code>--style=file</code>, so the nearest <code>.clang-format</code> wins (the
+repository ships one); pass a style such as <code>--format-c=LLVM</code> to override it. <code>NITID_CLANG_FORMAT</code> selects a
+different binary. When <code>clang-format</code> is missing the compiler warns once and writes the emitter’s own layout, so
+formatting is never a hard build dependency.</p>
+<p>The emitter already lays code out by block depth, uses two-space struct and enum bodies, and collapses blank-line
+runs. <code>--format-c</code> adds alignment and line wrapping on top; it is a post-pass over the generated text, not part of
+<code>codegen::generate</code>.</p>
 <h3 id="diagnostics"><a class="header" href="#diagnostics">Diagnostics</a></h3>
 <p>Errors print the source line, a caret at the reported position, and a hint when one is known:</p>
 <pre><code>$ nitid check samples/errors/type-mismatch-decl.nt
