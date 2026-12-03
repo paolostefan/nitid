@@ -1,0 +1,50 @@
+struct Resource {
+  id: i32;
+};
+
+impl Resource {
+  fn drop {
+    printf("drop %d\n", self.id);
+  }
+};
+
+fn use_local -> i32 {
+  r := Resource{ id: 1 };
+  {
+    inner := Resource{ id: 2 };
+    printf("inner body\n");
+  }
+  printf("after inner\n");
+  return r.id;
+}
+
+fn early -> i32 {
+  r := Resource{ id: 3 };
+  if (r.id == 3) {
+    return r.id;
+  }
+  return 0;
+}
+
+fn loop_drops {
+  i := 0;
+  while (i < 4) {
+    r := Resource{ id: 10 + i };
+    i = i + 1;
+    if (i == 2) {
+      continue;
+    }
+    if (i == 4) {
+      break;
+    }
+    printf("loop %d\n", i);
+  }
+}
+
+fn main {
+  x := use_local();
+  printf("x=%d\n", x);
+  y := early();
+  printf("y=%d\n", y);
+  loop_drops();
+}

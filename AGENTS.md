@@ -8,6 +8,9 @@ When something is unclear, the docs are authoritative and hand-maintained: `READ
 `src/docs/src/specs/*` (language spec), `src/docs/src/ROADMAP.md` (planned work), `src/docs/src/how-it-works.md`
 and `file-by-file.md` (internals).
 
+`src/docs/src/ROADMAP.md` is the source of truth for milestone scope and order. Implement roadmap items in ID order,
+keep their state accurate as work lands, and do not pull later-milestone work forward without asking.
+
 ## Commands
 
 ```bash
@@ -41,7 +44,8 @@ make                                         # docs: cargo doc + mdbook build (r
 make watch                                   # docs: mdbook serve with live reload
 ```
 
-CLI flags: `--c-dir <dir>` (default `c_src`), `--emit-c`, `--run`, `--cc <compiler>`, `-o <binary>`.
+CLI flags: `--c-dir <dir>` (default `c_src`), `--emit-c`, `--format-c[=style]` (optional `clang-format` post-pass),
+`--run`, `--cc <compiler>`, `-o <binary>`.
 Subcommand: `nitid check <files>... [--json]` type-checks without emitting C; `--json` prints one object with a
 `diagnostics` array (start position only, no end span yet). Diagnostics render through `src/main.rs`.
 

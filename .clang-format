@@ -1,0 +1,10 @@
+# Style for C emitted by Nitid when `--format-c` is used.
+# The emitter already produces 4-space blocks; clang-format only aligns,
+# wraps and normalises. Keep includes in emission order: runtime first.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+PointerAlignment: Right
+BreakBeforeBraces: Attach
+AllowShortFunctionsOnASingleLine: None
+SortIncludes: false

@@ -218,6 +218,11 @@ Key methods:
 - `emit_fn_decl(f, ...)` — generates the C function signature. Special case: `main` gets the standard
   `int main(int argc, char **argv)` signature regardless of what the Nitid code said.
 
+**Layout:** statements are indented by block depth (`Codegen::indent_level`, four spaces per level), struct and enum
+bodies use two spaces, and `tidy_c` runs over the finished file to trim trailing whitespace, collapse blank-line runs
+and leave one final newline. This is pure layout: the token stream is unchanged. `--format-c` in `src/main.rs` is a
+separate, optional `clang-format` pass on top.
+
 **Multi-return value handling:**
 
 Nitid functions can return multiple values (like Go or Python). C can't do this natively, so the code generator uses
@@ -267,12 +272,13 @@ string library together.
 ```rust
 #[derive(Parser)]
 struct Cli {
-  files: Vec<String>,     // input .nt files
-  c_dir: String,          // output C directory (default: "c_src")
-  emit_c: bool,           // print generated C to stdout
-  run: bool,              // also compile and run
-  cc: Option<String>,     // C compiler to use
-  output: Option<String>, // output binary name
+  files: Vec<String>,       // input .nt files
+  c_dir: String,            // output C directory (default: "c_src")
+  emit_c: bool,             // print generated C to stdout
+  format_c: Option<String>, // run clang-format on the generated C
+  run: bool,                // also compile and run
+  cc: Option<String>,       // C compiler to use
+  output: Option<String>,   // output binary name
 }
 ```
 
@@ -281,6 +287,7 @@ struct Cli {
 1. Creates `c_src/nitid/` output directory
 2. For each input file:
    a. Read the file b. Parse it → AST c. Semantic analysis d. Code generation → C files
+   e. With `--format-c`, run `clang-format` over those C files (missing binary → warning)
 3. Copies runtime library files (e.g. `string.h/.c`) into output
 4. Writes all `.c` files and `CMakeLists.txt`
 5. If `--run` is passed:

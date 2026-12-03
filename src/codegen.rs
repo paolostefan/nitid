@@ -51,6 +51,17 @@ pub struct Codegen {
   warnings: Vec<String>,
   /// Scope stack for local variable declarations.
   scopes: Vec<HashMap<String, Type>>,
+  /// Variables that need a destructor call, one stack parallel to `scopes`.
+  /// Each entry is `(variable name, struct name)` in declaration order.
+  drop_scopes: Vec<Vec<(String, String)>>,
+  /// Structs that declare a `drop` method.
+  drop_structs: HashSet<String>,
+  /// Scope depth of the active loop bodies, for `break` / `continue` cleanup.
+  loop_depths: Vec<usize>,
+  /// Counter for temporaries that hold a value across destructor calls.
+  temp_counter: usize,
+  /// Current block nesting depth, in units of `INDENT`.
+  indent_level: usize,
   /// Known struct type names.
   struct_names: HashSet<String>,
   /// Struct definitions (name, fields, packed, align, is_opaque) for emission.
@@ -75,6 +86,11 @@ impl Codegen {
       fn_params: HashMap::new(),
       warnings: Vec::new(),
       scopes: vec![HashMap::new()],
+      drop_scopes: vec![Vec::new()],
+      drop_structs: HashSet::new(),
+      loop_depths: Vec::new(),
+      temp_counter: 0,
+      indent_level: 0,
       struct_names: HashSet::new(),
       struct_defs: Vec::new(),
       imported_struct_defs: Vec::new(),
@@ -145,6 +161,12 @@ impl Codegen {
     self.struct_names.clear();
     self.struct_defs.clear();
     self.imported_struct_defs.clear();
+    self.scopes = vec![HashMap::new()];
+    self.drop_scopes = vec![Vec::new()];
+    self.drop_structs.clear();
+    self.loop_depths.clear();
+    self.temp_counter = 0;
+    self.indent_level = 0;
 
     // let struct_defs: HashMap<String, Vec<(String, types::Type)>> = HashMap::new();
     for (_pkg_name, pkg_ctx) in pkg_contexts {
@@ -160,6 +182,12 @@ impl Codegen {
             })
             .collect();
         self.imported_struct_defs.push((struct_name.clone(), s_fields));
+      }
+
+      for (struct_name, methods) in &pkg_ctx.methods {
+        if methods.iter().any(|method| method.name == "drop") {
+          self.drop_structs.insert(struct_name.clone());
+        }
       }
     }
 
@@ -202,6 +230,9 @@ impl Codegen {
         Decl::ImplBlock(imp) => {
           let struct_name = &imp.struct_name;
           for method in &imp.methods {
+            if method.name == "drop" {
+              self.drop_structs.insert(struct_name.clone());
+            }
             let mangled = format!("{}_{}", struct_name, method.name);
             let param_types: Vec<Type> = method
                 .params
@@ -316,7 +347,7 @@ impl Codegen {
       }
     }
 
-    c_code
+    tidy_c(c_code)
   }
 
   fn emit_enum_typedefs(&mut self) -> String {
@@ -328,21 +359,22 @@ impl Codegen {
         .iter()
         .map(|(name, variants)| {
           let mut body = String::new();
-          for v in variants {
+          for (i, v) in variants.iter().enumerate() {
+            let comma = if i + 1 == variants.len() { "" } else { "," };
             if let Some(ref val) = v.value {
               // We can't call self.emit_expr here due to borrow rules,
               // so we use a simple structural emission for enum values.
               let val_str = enum_value_to_c(val);
-              body.push_str(&format!(" {} = {},", v.name, val_str));
+              body.push_str(&format!("  {} = {}{}\n", v.name, val_str, comma));
             } else {
-              body.push_str(&format!(" {},", v.name));
+              body.push_str(&format!("  {}{}\n", v.name, comma));
             }
           }
           (name.clone(), body)
         })
         .collect();
     for (name, body) in &enum_emissions {
-      out.push_str(&format!("typedef enum {{{} }} {};\n\n", body, name));
+      out.push_str(&format!("typedef enum {{\n{}}} {};\n\n", body, name));
     }
 
     out
@@ -368,17 +400,17 @@ impl Codegen {
           match &f.typ {
             Type::TyFixedArray(elem, n) => {
               out.push_str(
-                &format!(" {} {}[{}];\n", elem.c_str(), f.name, n));
+                &format!("  {} {}[{}];\n", elem.c_str(), f.name, n));
             }
             // A field is storage, so the top-level pointee qualifier that a `T *`
             // declaration carries must not be reproduced here: C would make the
             // member itself read-only (`void *const fb`) and every later assignment
             // to `s.fb` would fail to compile.
             Type::TyPtr(elem, _) => {
-              out.push_str(&format!(" {} *{};\n", elem.c_str(), f.name));
+              out.push_str(&format!("  {} *{};\n", elem.c_str(), f.name));
             }
             _ => {
-              out.push_str(&format!(" {} {};\n", f.typ.c_str(), f.name));
+              out.push_str(&format!("  {} {};\n", f.typ.c_str(), f.name));
             }
           }
         }
@@ -535,14 +567,13 @@ impl Codegen {
         self.declare_var(name, param.typ.clone());
       }
     }
-    let mut s = String::new();
-    for stmt in &f.body {
-      s.push_str(&self.emit_stmt(stmt, &f.name));
-    }
+    self.indent_level += 1;
+    let mut s = self.emit_block_stmts(&f.body, &f.name);
     // main must return int — add implicit return if missing.
     if f.name == "main" && !f.body.iter().any(|s| matches!(s, Stmt::Return(..))) {
-      s.push_str("    return 0;\n");
+      s.push_str(&format!("{}return 0;\n", self.ind()));
     }
+    self.indent_level -= 1;
     self.pop_scope();
     s
   }
@@ -594,22 +625,69 @@ impl Codegen {
       }
     }
     let mangled = format!("{}_{}", imp.struct_name, method.name);
-    let mut s = String::new();
-    for stmt in &method.body {
-      s.push_str(&self.emit_stmt(stmt, &mangled));
-    }
+    self.indent_level += 1;
+    let s = self.emit_block_stmts(&method.body, &mangled);
+    self.indent_level -= 1;
     self.pop_scope();
     s
   }
 
+  // ── Formatting helpers ───────────────────────────────────
+
+  /// One indentation unit. Generated C uses 4 spaces, matching the statement
+  /// bodies that the emitter has always produced.
+  const INDENT: &'static str = "    ";
+
+  /// Indentation for the current block nesting depth.
+  fn ind(&self) -> String {
+    Self::INDENT.repeat(self.indent_level)
+  }
+
   // ── Statement emission ───────────────────────────────────
+
+  /// True when a statement can never fall through to the statement after it.
+  ///
+  /// Scope-end destructors are suppressed after a terminating statement: the
+  /// exit path (return / break / continue) already emitted them, so the
+  /// duplicated calls would be unreachable C.
+  fn stmt_terminates(stmt: &Stmt) -> bool {
+    match stmt {
+      Stmt::Return(..) | Stmt::Break(..) | Stmt::Continue(..) => true,
+      Stmt::Block(body) | Stmt::UnsafeBlock(body, ..) => {
+        body.last().is_some_and(Self::stmt_terminates)
+      }
+      Stmt::If {
+        then_block,
+        else_block: Some(else_block),
+        ..
+      } => {
+        then_block.last().is_some_and(Self::stmt_terminates)
+          && else_block.last().is_some_and(Self::stmt_terminates)
+      }
+      _ => false,
+    }
+  }
+
+  /// Emit a statement list followed by the current scope's destructors.
+  ///
+  /// Skips the destructors when the last statement already exited the scope.
+  fn emit_block_stmts(&mut self, stmts: &[Stmt], current_fn: &str) -> String {
+    let mut s = String::new();
+    for stmt in stmts {
+      s.push_str(&self.emit_stmt(stmt, current_fn));
+    }
+    if !stmts.last().is_some_and(Self::stmt_terminates) {
+      s.push_str(&self.emit_scope_drops());
+    }
+    s
+  }
 
   /// Emit a single statement as C code.
   fn emit_stmt(&mut self, stmt: &Stmt, current_fn: &str) -> String {
     match stmt {
       Stmt::VarDecl(v) => self.emit_var_decl(v),
       Stmt::Expr(e) => {
-        let mut s = String::from("    ");
+        let mut s = self.ind();
         s.push_str(&self.emit_expr(e, current_fn));
         s.push_str(";\n");
         s
@@ -617,11 +695,11 @@ impl Codegen {
       Stmt::Return(values, _) => self.emit_return(values, current_fn),
       Stmt::Block(body) | Stmt::UnsafeBlock(body, ..) => {
         self.push_scope();
-        let mut s = String::from("{\n");
-        for stmt in body {
-          s.push_str(&self.emit_stmt(stmt, current_fn));
-        }
-        s.push_str("}\n");
+        let mut s = format!("{}{{\n", self.ind());
+        self.indent_level += 1;
+        s.push_str(&self.emit_block_stmts(body, current_fn));
+        self.indent_level -= 1;
+        s.push_str(&format!("{}}}\n", self.ind()));
         self.pop_scope();
         s
       }
@@ -631,25 +709,33 @@ impl Codegen {
         else_block,
         ..
       } => {
-        let mut s = format!("if ({}) {{\n", self.emit_expr(cond, current_fn));
-        for stmt in then_block {
-          s.push_str(&self.emit_stmt(stmt, current_fn));
-        }
+        let mut s = format!("{}if ({}) {{\n", self.ind(), self.emit_expr(cond, current_fn));
+        self.push_scope();
+        self.indent_level += 1;
+        s.push_str(&self.emit_block_stmts(then_block, current_fn));
+        self.indent_level -= 1;
+        self.pop_scope();
         if let Some(else_b) = else_block {
-          s.push_str("} else {\n");
-          for stmt in else_b {
-            s.push_str(&self.emit_stmt(stmt, current_fn));
-          }
+          s.push_str(&format!("{}}} else {{\n", self.ind()));
+          self.push_scope();
+          self.indent_level += 1;
+          s.push_str(&self.emit_block_stmts(else_b, current_fn));
+          self.indent_level -= 1;
+          self.pop_scope();
         }
-        s.push_str("}\n");
+        s.push_str(&format!("{}}}\n", self.ind()));
         s
       }
       Stmt::While { cond, body, .. } => {
-        let mut s = format!("while ({}) {{\n", self.emit_expr(cond, current_fn));
-        for stmt in body {
-          s.push_str(&self.emit_stmt(stmt, current_fn));
-        }
-        s.push_str("}\n");
+        let mut s = format!("{}while ({}) {{\n", self.ind(), self.emit_expr(cond, current_fn));
+        self.push_scope();
+        self.loop_depths.push(self.drop_scopes.len() - 1);
+        self.indent_level += 1;
+        s.push_str(&self.emit_block_stmts(body, current_fn));
+        self.indent_level -= 1;
+        self.loop_depths.pop();
+        self.pop_scope();
+        s.push_str(&format!("{}}}\n", self.ind()));
         s
       }
       Stmt::For {
@@ -659,7 +745,7 @@ impl Codegen {
         body,
         ..
       } => {
-        let mut s = String::from("for (");
+        let mut s = format!("{}for (", self.ind());
         // Init
         if let Some(init_stmt) = init {
           match init_stmt.as_ref() {
@@ -698,10 +784,14 @@ impl Codegen {
           s.push_str(&self.emit_expr(inc_expr, current_fn));
         }
         s.push_str(") {\n");
-        for stmt in body {
-          s.push_str(&self.emit_stmt(stmt, current_fn));
-        }
-        s.push_str("}\n");
+        self.push_scope();
+        self.loop_depths.push(self.drop_scopes.len() - 1);
+        self.indent_level += 1;
+        s.push_str(&self.emit_block_stmts(body, current_fn));
+        self.indent_level -= 1;
+        self.loop_depths.pop();
+        self.pop_scope();
+        s.push_str(&format!("{}}}\n", self.ind()));
         s
       }
       Stmt::ForIn {
@@ -711,20 +801,28 @@ impl Codegen {
         let elem_type = self.infer_array_elem_type(iter);
         let suffix = self.array_type_suffix(&elem_type);
         let c_type = elem_type.c_str();
-        let mut s = format!("{{ /* for ({} : {}) */\n", var, iter_str);
+        let mut s = format!("{}{{ /* for ({} : {}) */\n", self.ind(), var, iter_str);
+        self.push_scope();
         self.declare_var(var, elem_type);
-        s.push_str(&format!("    nitid_array _nitid_iter = {};\n", iter_str));
-        s.push_str("    size_t _nitid_len = nitid_array_size(_nitid_iter);\n");
-        s.push_str("    for (size_t _nitid_i = 0; _nitid_i < _nitid_len; _nitid_i++) {\n");
+        self.indent_level += 1;
+        s.push_str(&format!("{}nitid_array _nitid_iter = {};\n", self.ind(), iter_str));
+        s.push_str(&format!("{}size_t _nitid_len = nitid_array_size(_nitid_iter);\n", self.ind()));
+        s.push_str(&format!("{}for (size_t _nitid_i = 0; _nitid_i < _nitid_len; _nitid_i++) {{\n", self.ind()));
+        self.push_scope();
+        self.indent_level += 1;
         s.push_str(&format!(
-          "        {} {} = nitid_array_get_{}(_nitid_iter, _nitid_i);\n",
-          c_type, var, suffix
+          "{}{} {} = nitid_array_get_{}(_nitid_iter, _nitid_i);\n",
+          self.ind(), c_type, var, suffix
         ));
-        for stmt in body {
-          s.push_str(&self.emit_stmt(stmt, current_fn));
-        }
-        s.push_str("    }\n");
-        s.push_str("}\n");
+        self.loop_depths.push(self.drop_scopes.len() - 1);
+        s.push_str(&self.emit_block_stmts(body, current_fn));
+        self.loop_depths.pop();
+        self.indent_level -= 1;
+        self.pop_scope();
+        s.push_str(&format!("{}}}\n", self.ind()));
+        self.indent_level -= 1;
+        s.push_str(&format!("{}}}\n", self.ind()));
+        self.pop_scope();
         s
       }
       Stmt::ForInIndex {
@@ -738,26 +836,46 @@ impl Codegen {
         let elem_type = self.infer_array_elem_type(iter);
         let suffix = self.array_type_suffix(&elem_type);
         let c_type = elem_type.c_str();
-        let mut s = format!("{{ /* for ({}, {} : {}) */\n", idx_var, item_var, iter_str);
+        let mut s = format!("{}{{ /* for ({}, {} : {}) */\n", self.ind(), idx_var, item_var, iter_str);
+        self.push_scope();
         self.declare_var(idx_var, Type::I32);
         self.declare_var(item_var, elem_type);
-        s.push_str(&format!("    nitid_array _nitid_iter = {};\n", iter_str));
-        s.push_str("    size_t _nitid_len = nitid_array_size(_nitid_iter);\n");
-        s.push_str("    for (size_t _nitid_i = 0; _nitid_i < _nitid_len; _nitid_i++) {\n");
-        s.push_str(&format!("        size_t {} = _nitid_i;\n", idx_var));
+        self.indent_level += 1;
+        s.push_str(&format!("{}nitid_array _nitid_iter = {};\n", self.ind(), iter_str));
+        s.push_str(&format!("{}size_t _nitid_len = nitid_array_size(_nitid_iter);\n", self.ind()));
+        s.push_str(&format!("{}for (size_t _nitid_i = 0; _nitid_i < _nitid_len; _nitid_i++) {{\n", self.ind()));
+        self.push_scope();
+        self.indent_level += 1;
+        s.push_str(&format!("{}size_t {} = _nitid_i;\n", self.ind(), idx_var));
         s.push_str(&format!(
-          "        {} {} = nitid_array_get_{}(_nitid_iter, _nitid_i);\n",
-          c_type, item_var, suffix
+          "{}{} {} = nitid_array_get_{}(_nitid_iter, _nitid_i);\n",
+          self.ind(), c_type, item_var, suffix
         ));
-        for stmt in body {
-          s.push_str(&self.emit_stmt(stmt, current_fn));
-        }
-        s.push_str("    }\n");
-        s.push_str("}\n");
+        self.loop_depths.push(self.drop_scopes.len() - 1);
+        s.push_str(&self.emit_block_stmts(body, current_fn));
+        self.loop_depths.pop();
+        self.indent_level -= 1;
+        self.pop_scope();
+        s.push_str(&format!("{}}}\n", self.ind()));
+        self.indent_level -= 1;
+        s.push_str(&format!("{}}}\n", self.ind()));
+        self.pop_scope();
         s
       }
-      Stmt::Break(_) => String::from("    break;\n"),
-      Stmt::Continue(_) => String::from("    continue;\n"),
+      Stmt::Break(_) => {
+        let drops = match self.loop_depths.last() {
+          Some(&depth) => self.emit_drops_from(depth),
+          None => String::new(),
+        };
+        format!("{}{}break;\n", drops, self.ind())
+      }
+      Stmt::Continue(_) => {
+        let drops = match self.loop_depths.last() {
+          Some(&depth) => self.emit_drops_from(depth),
+          None => String::new(),
+        };
+        format!("{}{}continue;\n", drops, self.ind())
+      }
     }
   }
 
@@ -815,25 +933,33 @@ impl Codegen {
         let elems_str: Vec<String> = elems.iter().map(|e| self.emit_expr(e, "")).collect();
         let suffix = self.array_type_suffix(decl_elem);
         let c_type = decl_elem.c_str();
+        let inner = format!("{}    ", self.ind());
+        let joined = elems_str.join(&format!(",\n{}", inner));
         format!(
-          "nitid_array_from_lit_{}({}, ({}[{}]){{\n        {}\n    }})",
+          "nitid_array_from_lit_{}({}, ({}[{}]){{\n{}{}\n{}}})",
           suffix,
           count,
           c_type,
           count,
-          elems_str.join(",\n        ")
+          inner,
+          joined,
+          self.ind()
         )
       }
       (Type::TyArray(decl_elem, _), Expr::ArrayLit(elems, _)) => {
         let elems_str: Vec<String> = elems.iter().map(|e| self.emit_expr(e, "")).collect();
         let suffix = self.array_type_suffix(decl_elem);
         let c_type = decl_elem.c_str();
+        let inner = format!("{}    ", self.ind());
+        let joined = elems_str.join(&format!(",\n{}", inner));
         format!(
-          "nitid_array_from_lit_{}({}, ({}[]){{\n        {}\n    }})",
+          "nitid_array_from_lit_{}({}, ({}[]){{\n{}{}\n{}}})",
           suffix,
           elems.len(),
           c_type,
-          elems_str.join(",\n        ")
+          inner,
+          joined,
+          self.ind()
         )
       }
       _ => self.emit_expr(init, ""),
@@ -859,8 +985,10 @@ impl Codegen {
       if let Some(ref init) = v.init {
         if v.names.len() == 1 {
           self.declare_var(&v.names[0], typ.clone());
+          self.register_drop(&v.names[0], typ);
           s.push_str(&format!(
-            "    {} {}{} = {};\n",
+            "{}{} {}{} = {};\n",
+            self.ind(),
             type_str,
             v.names[0],
             suffix,
@@ -875,7 +1003,8 @@ impl Codegen {
           // but only the first gets the initializer.
           for name in &v.names {
             self.declare_var(name, typ.clone());
-            s.push_str(&format!("    {} {}{};\n", type_str, name, suffix));
+            self.register_drop(name, typ);
+            s.push_str(&format!("{}{} {}{};\n", self.ind(), type_str, name, suffix));
           }
         }
       } else {
@@ -909,8 +1038,9 @@ impl Codegen {
             .collect();
         for name in &v.names {
           self.declare_var(name, typ.clone());
+          self.register_drop(name, typ);
         }
-        s.push_str(&format!("    {} {};\n", type_str, decls.join(", ")));
+        s.push_str(&format!("{}{} {};\n", self.ind(), type_str, decls.join(", ")));
       }
     } else if let Some(ref init) = v.init {
       // Type inference via `:=`.
@@ -931,8 +1061,10 @@ impl Codegen {
         }
         let inferred = init_type.c_str();
         self.declare_var(&v.names[0], init_type.clone());
+        self.register_drop(&v.names[0], &init_type);
         s.push_str(&format!(
-          "    {} {} = {};\n",
+          "{}{} {} = {};\n",
+          self.ind(),
           inferred,
           v.names[0],
           if init_type == Type::String {
@@ -947,7 +1079,7 @@ impl Codegen {
       for name in &v.names {
         self.declare_var(name, Type::I32);
       }
-      s.push_str(&format!("    {} {};\n", "int", v.names.join(", ")));
+      s.push_str(&format!("{}{} {};\n", self.ind(), "int", v.names.join(", ")));
     }
 
     s
@@ -960,27 +1092,44 @@ impl Codegen {
   /// Multi-return functions write through output pointer parameters
   /// instead of using C's `return`.
   fn emit_return(&mut self, values: &[Expr], current_fn: &str) -> String {
-    let returns = self.fn_returns.get(current_fn);
+    let returns = self.fn_returns.get(current_fn).cloned();
     let mut s = String::new();
 
     match returns {
       Some(ret_types) if ret_types.len() > 1 => {
         for (i, val) in values.iter().enumerate() {
           s.push_str(&format!(
-            "    *res{} = {};\n",
+            "{}*res{} = {};\n",
+            self.ind(),
             i,
             self.emit_expr(val, current_fn)
           ));
         }
+        s.push_str(&self.emit_drops_from(0));
       }
       Some(ret_types) if ret_types.len() == 1 && ret_types[0] != Type::Void => {
-        s.push_str(&format!(
-          "    return {};\n",
-          self.emit_expr(&values[0], current_fn)
-        ));
+        let value = self.emit_expr(&values[0], current_fn);
+        if self.has_active_drops() {
+          // Hold the result across the destructor calls: the value may live
+          // inside a struct that the drops are about to invalidate.
+          let temp = format!("_nitid_ret{}", self.temp_counter);
+          self.temp_counter += 1;
+          s.push_str(&format!(
+            "{}{} {} = {};\n",
+            self.ind(),
+            ret_types[0].c_str(),
+            temp,
+            value
+          ));
+          s.push_str(&self.emit_drops_from(0));
+          s.push_str(&format!("{}return {};\n", self.ind(), temp));
+        } else {
+          s.push_str(&format!("{}return {};\n", self.ind(), value));
+        }
       }
       _ => {
-        s.push_str("    return;\n");
+        s.push_str(&self.emit_drops_from(0));
+        s.push_str(&format!("{}return;\n", self.ind()));
       }
     }
     s
@@ -1003,7 +1152,8 @@ impl Codegen {
         let ret_types = ret_types.clone();
         for (_i, (name, ret_type)) in names.iter().zip(ret_types.iter()).enumerate() {
           self.declare_var(name, ret_type.clone());
-          s.push_str(&format!("    {} {};\n", ret_type.c_str(), name));
+          self.register_drop(name, ret_type);
+          s.push_str(&format!("{}{} {};\n", self.ind(), ret_type.c_str(), name));
         }
         let args_str = self.emit_call_args(init, current_fn);
         let addr_args: Vec<String> = names.iter().map(|n| format!("&{}", n)).collect();
@@ -1012,7 +1162,7 @@ impl Codegen {
         } else {
           format!("{}, {}", args_str, addr_args.join(", "))
         };
-        s.push_str(&format!("    {}({});\n", name, all_args));
+        s.push_str(&format!("{}{}({});\n", self.ind(), name, all_args));
       } else {
         return Err(format!("Call to undefined function {}", name));
       }
@@ -1785,10 +1935,55 @@ impl Codegen {
 
   fn push_scope(&mut self) {
     self.scopes.push(HashMap::new());
+    self.drop_scopes.push(Vec::new());
   }
 
   fn pop_scope(&mut self) {
     self.scopes.pop();
+    self.drop_scopes.pop();
+  }
+
+  /// Record a local variable that must be destroyed when its scope exits.
+  ///
+  /// Globals live in the base scope (depth 1) and are never dropped here.
+  fn register_drop(&mut self, name: &str, typ: &Type) {
+    if self.scopes.len() <= 1 {
+      return;
+    }
+    if let Type::Struct(struct_name) = typ {
+      if self.drop_structs.contains(struct_name) {
+        if let Some(scope) = self.drop_scopes.last_mut() {
+          scope.push((name.to_string(), struct_name.clone()));
+        }
+      }
+    }
+  }
+
+  /// Emit destructor calls for every scope from `depth` to the innermost one,
+  /// each scope in reverse declaration order.
+  fn emit_drops_from(&self, depth: usize) -> String {
+    let mut s = String::new();
+    for scope in self.drop_scopes.iter().skip(depth).rev() {
+      for (name, struct_name) in scope.iter().rev() {
+        if self.drop_structs.contains(struct_name) {
+          s.push_str(&format!("{}{}_drop(&{});\n", self.ind(), struct_name, name));
+        }
+      }
+    }
+    s
+  }
+
+  /// Emit destructor calls for the innermost scope only.
+  fn emit_scope_drops(&self) -> String {
+    match self.drop_scopes.len() {
+      0 => String::new(),
+      len => self.emit_drops_from(len - 1),
+    }
+  }
+
+  /// True when any active scope holds a variable with a destructor.
+  fn has_active_drops(&self) -> bool {
+    self.drop_scopes.iter().any(|scope| !scope.is_empty())
   }
 
   fn declare_var(&mut self, name: &str, typ: Type) {
@@ -2003,8 +2198,33 @@ impl Codegen {
 
     header.push_str("\n#endif\n");
 
-    header
+    tidy_c(header)
   }
+}
+
+/// Normalise machine-generated C before it leaves the backend: strip trailing
+/// whitespace, collapse runs of blank lines to a single one, and end with
+/// exactly one newline. Layout only — tokens and their order never change.
+fn tidy_c(code: String) -> String {
+  let mut out = String::with_capacity(code.len());
+  let mut blank_lines = 0usize;
+
+  for line in code.lines() {
+    let line = line.trim_end();
+    if line.is_empty() {
+      blank_lines += 1;
+      if blank_lines > 1 {
+        continue;
+      }
+    } else {
+      blank_lines = 0;
+    }
+    out.push_str(line);
+    out.push('\n');
+  }
+
+  let trimmed = out.trim_start_matches('\n').trim_end_matches('\n');
+  format!("{}\n", trimmed)
 }
 
 /// Convert an enum variant value expression to a C integer literal string.

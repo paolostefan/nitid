@@ -381,6 +381,24 @@ impl Sema {
           }
           for method in &imp.methods {
             let m_name = method.name.clone();
+            if m_name == "drop" {
+              if !method.params.is_empty() {
+                return Err(Diagnostic::new(
+                  Phase::Sema,
+                  method.span.clone(),
+                  format!("Drop method for struct '{}' must take no parameters", struct_name),
+                ));
+              }
+              if !method.returns.is_empty()
+                  && !(method.returns.len() == 1 && method.returns[0] == Type::Void)
+              {
+                return Err(Diagnostic::new(
+                  Phase::Sema,
+                  method.span.clone(),
+                  format!("Drop method for struct '{}' must return nothing", struct_name),
+                ));
+              }
+            }
             // Check for duplicate method names within this impl block
             // (will be caught by the struct_methods insert below)
             let param_types: Vec<Type> = method

@@ -1,0 +1,11 @@
+package Lib;
+
+struct Res {
+  id: i32;
+};
+
+impl Res {
+  fn drop {
+    printf("drop %d\n", self.id);
+  }
+};

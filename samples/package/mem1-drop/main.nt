@@ -1,0 +1,4 @@
+import Lib;
+
+r := Lib.Res{ id: 5 };
+printf("main\n");

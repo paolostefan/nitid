@@ -4,6 +4,21 @@ All notable changes to Nitid are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Block-scoped destructors (MEM-1): `impl T { fn drop { ... } }` runs `T_drop(&value)` when a local `T` leaves its
+  block, in reverse declaration order. `return` copies the result to a temporary, then drops every active scope;
+  `break` and `continue` drop the scopes opened inside the loop body.
+- `samples/drop_scope.nt`, `samples/errors/drop_with_params.nt`, `samples/errors/drop_with_return.nt` and
+  `tests/memory.rs` cover destructor order, early returns, loop exits and the locals-only rule.
+- `src/docs/src/specs/4.structs.md` documents the `drop` protocol and its current limits.
+- `--format-c[=STYLE]` pretty-prints generated C with `clang-format`; the repository `.clang-format` pins a 4-space
+  LLVM-derived style and `NITID_CLANG_FORMAT` selects another binary. A missing binary warns instead of failing.
+- Generated C is laid out by block depth, uses two-space struct/enum bodies, and gets trailing whitespace and
+  blank-line runs normalised by `tidy_c`; `tests/in_memory.rs` guards the layout.
+
 ## [0.2.7] - 2026-12-02
 
 ### Added

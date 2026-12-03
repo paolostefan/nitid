@@ -32,6 +32,10 @@ struct Cli {
   #[arg(long)]
   emit_c: bool,
 
+  /// Pretty-print generated C with `clang-format` (optional style, default `file`).
+  #[arg(long, value_name = "STYLE", num_args = 0..=1, default_missing_value = "file")]
+  format_c: Option<String>,
+
   /// After transpiling, compile and run the program.
   #[arg(long)]
   run: bool,
@@ -92,6 +96,7 @@ fn run() -> Result<(), String> {
   let mut all_c_files = Vec::new();
   let mut all_cmake = String::new();
   let mut dangling_count: usize = 0;
+  let mut format_c_enabled = cli.format_c.is_some();
 
   // Transpile each input file.
   for file_path in &cli.files {
@@ -105,6 +110,24 @@ fn run() -> Result<(), String> {
 
     if program.has_dangling {
       dangling_count += 1;
+    }
+
+    // Optional post-pass: format the generated translation units, never the
+    // copied runtime sources. If `clang-format` is missing, keep going with
+    // the emitter's own layout and warn once.
+    if let Some(style) = cli.format_c.as_deref() {
+      if format_c_enabled {
+        for cfile in c_files.iter_mut() {
+          match clang_format(&cfile.content, &cfile.path, style) {
+            Ok(formatted) => cfile.content = formatted,
+            Err(message) => {
+              eprintln!("warning: {}", message);
+              format_c_enabled = false;
+              break;
+            }
+          }
+        }
+      }
     }
 
     // Strip runtime files from each file's output (we merge them below).
@@ -273,6 +296,52 @@ fn run() -> Result<(), String> {
 }
 
 // ── Diagnostics ─────────────────────────────────────────────
+
+/// Run `clang-format` over one generated file.
+///
+/// Reads the source from stdin and asks clang-format to resolve the style as
+/// if the file lived at `path`, so `--style=file` picks up the nearest
+/// `.clang-format`. `NITID_CLANG_FORMAT` overrides the binary name.
+fn clang_format(source: &str, path: &str, style: &str) -> Result<String, String> {
+  use std::io::Write;
+  use std::process::{Command, Stdio};
+
+  let binary = std::env::var("NITID_CLANG_FORMAT").unwrap_or_else(|_| "clang-format".to_string());
+  let mut child = Command::new(&binary)
+      .arg(format!("--style={}", style))
+      .arg(format!("--assume-filename={}", path))
+      .stdin(Stdio::piped())
+      .stdout(Stdio::piped())
+      .stderr(Stdio::piped())
+      .spawn()
+      .map_err(|e| format!(
+        "'{}' not available ({}); generated C left unformatted",
+        binary, e
+      ))?;
+
+  child
+      .stdin
+      .take()
+      .expect("clang-format stdin is piped")
+      .write_all(source.as_bytes())
+      .map_err(|e| format!("failed to write to '{}': {}", binary, e))?;
+
+  let output = child
+      .wait_with_output()
+      .map_err(|e| format!("'{}' failed: {}", binary, e))?;
+
+  if !output.status.success() {
+    return Err(format!(
+      "'{}' failed on '{}': {}",
+      binary,
+      path,
+      String::from_utf8_lossy(&output.stderr).trim()
+    ));
+  }
+
+  String::from_utf8(output.stdout)
+      .map_err(|e| format!("'{}' produced invalid UTF-8: {}", binary, e))
+}
 
 /// Render a diagnostic with the offending source line and a caret.
 ///

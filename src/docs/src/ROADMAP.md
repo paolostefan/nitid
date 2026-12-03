@@ -158,7 +158,7 @@ generics/traits, package manager, auto-bindgen.
 
 | ID     | Feature                  | What’s involved                                                                                                     |
 |--------|--------------------------|---------------------------------------------------------------------------------------------------------------------|
-| MEM-1 | Scoped allocation / RAII | `scope { ... }` or equivalent; drop at block exit; arenas with auto-cleanup.                                        |
+| MEM-1 | Scoped allocation / RAII | Done: `impl T { fn drop { ... } }` runs at block exit in reverse declaration order; `return`, `break` and `continue` clean up the scopes they leave. Locals only — parameters, `self`, loop element copies and C-style `for` initializers are not dropped. No `scope` keyword; arenas remain deferred. |
 | MEM-2 | Safe reference types     | `ref T` (or `&T` / `&mut T` spelling TBD); borrow regions or ref-count as designed; checked deref where applicable. |
 | MEM-3 | Null prevention          | `T?` / Option—no deref without check (or `match` when available).                                                   |
 | MEM-4 | Buffer overflow checks   | All `a[i]` (and string index) through bounds checks; panic on violation.                                            |
@@ -206,6 +206,7 @@ thread becomes expressible.)
 | TOOL-3 | C bindgen / `@cImport`-style | Generate bindings from headers; SDL3/Vulkan/etc. become cheap.          |
 | TOOL-4 | Formatter and docs           | `nitid fmt`, `nitid doc`. The LSP is pulled forward out of this row; see Editor support below. |
 | TOOL-5 | Optional backends            | Raylib/sokol as alternative “batteries” packages—not core requirements. |
+| TOOL-6 | Pretty-print generated C     | Done: the emitter indents by block depth, uses two-space struct/enum bodies and normalises blank lines and trailing whitespace. Optional `--format-c[=STYLE]` runs `clang-format` over generated `.c`/`.h` only (never vendored glad or `runtime/nitid/`); `.clang-format` pins the style, `NITID_CLANG_FORMAT` overrides the binary, and a missing binary warns instead of failing. |
 
 ---
 

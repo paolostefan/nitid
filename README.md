@@ -36,9 +36,12 @@ Then:
 nitid hello.nt          # transpile to c_src/hello.c + CMakeLists.txt
 nitid check hello.nt    # type-check only, no C emitted
 nitid hello.nt --run    # transpile, build with CMake, run
+nitid hello.nt --format-c   # pretty-print the generated C with clang-format
 ```
 
 Rust 1.88 or newer is needed to build the transpiler. `--run` additionally needs CMake and a C compiler.
+`--format-c` uses `clang-format` when it is installed; without it the compiler warns and keeps the emitter's
+own layout. Pass a style with `--format-c=LLVM`, or point `NITID_CLANG_FORMAT` at a specific binary.
 
 ## Hello, Nitid
 
@@ -87,6 +90,7 @@ printf("area: %f\n", c.area());
 - **Explicit pointers** — `T *`, `mut T *`; dereference and FFI live behind `unsafe`.
 - **Multiple return values** — `a, b := f()`.
 - **C interop** — `extern "C"` declarations and `link_lib`, used by the SDL3 and OpenGL examples.
+- **Readable C output** — indented by block depth; `--format-c` runs `clang-format` when you want it aligned.
 
 These are goals, not finished guarantees: memory management and race-condition prevention are still on the roadmap.
 See the [roadmap](https://paolostefan.github.io/nitid/ROADMAP.html) for what is done and what is planned.

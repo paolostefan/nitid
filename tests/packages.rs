@@ -73,6 +73,21 @@ fn v0_1_2_qualified_struct_in_c() {
 }
 
 #[test]
+fn mem1_imported_struct_drop() {
+  let dir = common::package_path("mem1-drop");
+  let c_out = common::get_package_c_output(&dir).expect("mem1-drop should compile");
+
+  assert!(
+    c_out.contains("void Res_drop(Res* self)"),
+    "package header must declare the destructor:\n{c_out}"
+  );
+  assert!(
+    c_out.contains("Res_drop(&r);"),
+    "main must drop the imported struct local:\n{c_out}"
+  );
+}
+
+#[test]
 fn v0_1_2_qualified_enum_in_c() {
   let dir = common::package_path("v0.1.2-qualified-access");
   let c_out = common::get_package_c_output(&dir).expect("should compile");

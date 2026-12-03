@@ -1,0 +1,17 @@
+// expect-contains: Drop method for struct 'Bad' must return nothing
+// error raised in src/sema.rs
+// Destructors cannot produce a value; the implicit `self` is the only input.
+
+struct Bad {
+  x: i32;
+};
+
+impl Bad {
+  fn drop -> i32 {
+    return self.x;
+  }
+};
+
+fn main {
+  b := Bad{ x: 1 };
+}

@@ -129,6 +129,9 @@ cargo run -- samples/hello.nt
 # Print generated C to stdout
 cargo run -- samples/hello.nt --emit-c
 
+# Pretty-print the generated C with clang-format
+cargo run -- samples/hello.nt --format-c
+
 # Or use the built binary directly
 ./target/debug/nitid samples/hello.nt
 ```
@@ -164,14 +167,25 @@ Arguments:
   [FILES]...  Input `.nt` source files
 
 Options:
-      --c-dir <C_DIR>  Directory to write generated C sources into [default: c_src]
-      --emit-c         Print emitted C to stdout instead of writing files
-      --run            After transpiling, compile and run the program
-      --cc <CC>        C compiler to use (passed to CMake). Defaults to `gcc`
-  -o <OUTPUT>          Output binary path (used with `--run`)
-  -h, --help           Print help
-  -V, --version        Print version
+      --c-dir <C_DIR>       Directory to write generated C sources into [default: c_src]
+      --emit-c              Print emitted C to stdout instead of writing files
+      --format-c [<STYLE>]  Pretty-print generated C with `clang-format` (optional style, default `file`)
+      --run                 After transpiling, compile and run the program
+      --cc <CC>             C compiler to use (passed to CMake). Defaults to `gcc`
+  -o <OUTPUT>               Output binary path (used with `--run`)
+  -h, --help                Print help
+  -V, --version             Print version
 ```
+
+`--format-c` runs `clang-format` over the generated `.c` and `.h` files, never over the vendored glad loader or the
+copied `runtime/nitid/` sources. Without a value it uses `--style=file`, so the nearest `.clang-format` wins (the
+repository ships one); pass a style such as `--format-c=LLVM` to override it. `NITID_CLANG_FORMAT` selects a
+different binary. When `clang-format` is missing the compiler warns once and writes the emitter's own layout, so
+formatting is never a hard build dependency.
+
+The emitter already lays code out by block depth, uses two-space struct and enum bodies, and collapses blank-line
+runs. `--format-c` adds alignment and line wrapping on top; it is a post-pass over the generated text, not part of
+`codegen::generate`.
 
 ### Diagnostics
 
