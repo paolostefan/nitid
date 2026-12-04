@@ -1,0 +1,54 @@
+package gfx;
+
+// Frame arena: bump allocation that is reclaimed in one call at the end of a
+// frame. Chunks grow on demand and stay alive across `reset`, so a steady
+// frame rate stops touching the system allocator after the first few frames.
+//
+//   gfx.Arena arena;
+//   arena.init(64 * 1024);
+//   void *data = arena.alloc(1024, 16);
+//   arena.reset();   // end of frame
+//   // arena.drop() runs automatically at scope exit
+//
+// `alloc` never frees individual blocks. Keep it out of code that needs
+// long-lived objects; use it for per-frame vertex data, scratch buffers and
+// temporary strings.
+
+extern "C" fn nitid_arena_new(u64 default_chunk_size) -> void *;
+extern "C" fn nitid_arena_alloc(void *arena, u64 size, u64 alignment) -> void *;
+extern "C" fn nitid_arena_reset(void *arena);
+extern "C" fn nitid_arena_destroy(void *arena);
+
+struct Arena {
+  state: void *;
+}
+
+impl Arena {
+  fn init(u64 default_chunk_size) -> bool {
+    self.state = nitid_arena_new(default_chunk_size);
+    return self.state != nil;
+  }
+
+  fn alloc(u64 size, u64 alignment) -> void * {
+    return nitid_arena_alloc(self.state, size, alignment);
+  }
+
+  fn reset() {
+    nitid_arena_reset(self.state);
+  }
+
+  fn is_ready() -> bool {
+    return self.state != nil;
+  }
+
+  fn raw() -> void * {
+    return self.state;
+  }
+
+  fn drop {
+    if (self.state != nil) {
+      nitid_arena_destroy(self.state);
+      self.state = nil;
+    }
+  }
+}

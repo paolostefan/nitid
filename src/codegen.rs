@@ -438,6 +438,7 @@ impl Codegen {
     cmake.push_str("set(CMAKE_C_STANDARD_REQUIRED ON)\n\n");
 
     cmake.push_str("add_library(nitid_runtime STATIC\n");
+    cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/arena.c\n");
     cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/array.c\n");
     cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/string.c\n");
     cmake.push_str("            ${CMAKE_CURRENT_SOURCE_DIR}/nitid/string16.c\n");
@@ -1015,6 +1016,11 @@ impl Codegen {
             .iter()
             .map(|n| match typ {
               Type::TyFixedArray(..) => {
+                format!("{}{} = {{0}}", n, suffix)
+              }
+              // A local with a destructor must start in a known state: `drop`
+              // runs even when the constructor (`init`/`load`) failed early.
+              Type::Struct(struct_name) if self.drop_structs.contains(struct_name) => {
                 format!("{}{} = {{0}}", n, suffix)
               }
               // Dynamically-sized array with initial length: the

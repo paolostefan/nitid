@@ -24,9 +24,12 @@ const PACKAGES: &[(&str, &[(&str, &str)])] = &[
     (
         "gfx",
         &[
+            ("arena.nt", include_str!("../stdlib/gfx/arena.nt")),
             ("canvas.nt", include_str!("../stdlib/gfx/canvas.nt")),
-            ("window.nt", include_str!("../stdlib/gfx/window.nt")),
+            ("gl_objects.nt", include_str!("../stdlib/gfx/gl_objects.nt")),
             ("shader.nt", include_str!("../stdlib/gfx/shader.nt")),
+            ("texture.nt", include_str!("../stdlib/gfx/texture.nt")),
+            ("window.nt", include_str!("../stdlib/gfx/window.nt")),
         ],
     ),
 ];

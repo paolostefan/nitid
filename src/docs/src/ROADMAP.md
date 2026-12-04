@@ -158,11 +158,11 @@ generics/traits, package manager, auto-bindgen.
 
 | ID     | Feature                  | What’s involved                                                                                                     |
 |--------|--------------------------|---------------------------------------------------------------------------------------------------------------------|
-| MEM-1 | Scoped allocation / RAII | Done: `impl T { fn drop { ... } }` runs at block exit in reverse declaration order; `return`, `break` and `continue` clean up the scopes they leave. Locals only — parameters, `self`, loop element copies and C-style `for` initializers are not dropped. No `scope` keyword; arenas remain deferred. |
+| MEM-1 | Scoped allocation / RAII | Done: `impl T { fn drop { ... } }` runs at block exit in reverse declaration order; `return`, `break` and `continue` clean up the scopes they leave. Locals only — parameters, `self`, loop element copies and C-style `for` initializers are not dropped. No `scope` keyword; the frame arena arrives with MEM-5 (`gfx.Arena`). |
 | MEM-2 | Safe reference types     | `ref T` (or `&T` / `&mut T` spelling TBD); borrow regions or ref-count as designed; checked deref where applicable. |
 | MEM-3 | Null prevention          | `T?` / Option—no deref without check (or `match` when available).                                                   |
 | MEM-4 | Buffer overflow checks   | All `a[i]` (and string index) through bounds checks; panic on violation.                                            |
-| MEM-5 | Graphics upgrade         | `Window`, `Shader`, `Texture`, GL objects with `drop`; frame arenas for per-frame data; keep unsafe escape hatches. |
+| MEM-5 | Graphics upgrade         | Done: `gfx.Window`, `gfx.Canvas`, `gfx.Shader`, `gfx.Texture`, `gfx.Buffer`, `gfx.VertexArray`, `gfx.GLTexture` and `gfx.Framebuffer` own their handle and delete it from `drop`; locals with a destructor are zero-initialised, so a failed constructor is safe. `gfx.Arena` is a chunked frame arena (`init` / `alloc` / `reset`) that reclaims per-frame memory in one call. `.raw()` / `raw()` accessors and the raw `sdl.*` / `gl.*` packages stay available. |
 
 **Exit criteria:** Dangling pointer or OOB in *safe* code → runtime panic (or compile-time rejection), not silent UB.
 SDL/GL wrappers can be used mostly without manual destroy in the common path.
@@ -254,7 +254,9 @@ step list is in [IDE integration](IDE-integration.md).
 2. **GL loading strategy — decided in 0.2.6:** vendored glad 2.0.8 (compatibility profile 2.1) under
    `runtime/3rd_party/glad/` plus the callable shim `runtime/nitid/gl_shim.c`, both copied into every build. Programs
    declare SDL3 entry points with `extern "C"`. The earlier “SDL2 first, SDL3 later” plan is superseded: SDL3 is the
-   FFI target. Bundled `sdl` / `gl` wrappers landed in `0.2.7`.
+   FFI target. Bundled `sdl` / `gl` wrappers landed in `0.2.7`. GL 3.0 objects (vertex arrays, framebuffers) are not in
+   the 2.1 glad table, so the shim loads those entry points directly with `SDL_GL_GetProcAddress` (ARB/EXT fallbacks)
+   and no-ops when the context does not expose them.
 3. **Unsafe model** — narrow and explicit: pointer deref, FFI calls, and aliasing tricks require `unsafe`; safe wrappers
    live in the bundled `gfx` package (`stdlib/gfx/`), with `samples/package/v0.2.10-gfx/` kept as the historical
    sketch.

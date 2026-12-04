@@ -162,6 +162,10 @@ fn run() -> Result<(), String> {
       format!("{}/glad/gl.c", c_src_dir),
     ),
     (
+      proj_root.join("runtime/nitid/arena.h"),
+      format!("{}/nitid/arena.h", c_src_dir),
+    ),
+    (
       proj_root.join("runtime/nitid/array.h"),
       format!("{}/nitid/array.h", c_src_dir),
     ),
@@ -180,6 +184,10 @@ fn run() -> Result<(), String> {
     (
       proj_root.join("runtime/nitid/types.h"),
       format!("{}/nitid/types.h", c_src_dir),
+    ),
+    (
+      proj_root.join("runtime/nitid/arena.c"),
+      format!("{}/nitid/arena.c", c_src_dir),
     ),
     (
       proj_root.join("runtime/nitid/array.c"),

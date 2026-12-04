@@ -108,6 +108,7 @@ fn main() -> int {
 
   free(pal);
   free(fire);
-  canvas.shutdown();
+  // `canvas.drop()` runs here and releases the window, renderer, texture and
+  // framebuffer.
   return 0;
 }

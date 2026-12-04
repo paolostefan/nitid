@@ -29,6 +29,23 @@ extern "C" fn glDeleteShader(u32 shader);
 extern "C" fn glDeleteProgram(u32 program);
 extern "C" fn glReadPixels(i32 x, i32 y, i32 width, i32 height,
                            u32 format, u32 typ, void *pixels);
+extern "C" fn glDeleteBuffers(u32 n, u32 *buffers);
+extern "C" fn glGenVertexArrays(u32 n, u32 *arrays);
+extern "C" fn glBindVertexArray(u32 array);
+extern "C" fn glDeleteVertexArrays(u32 n, u32 *arrays);
+extern "C" fn glGenTextures(u32 n, u32 *textures);
+extern "C" fn glBindTexture(u32 target, u32 texture);
+extern "C" fn glDeleteTextures(u32 n, u32 *textures);
+extern "C" fn glTexImage2D(u32 target, i32 level, i32 internal_format,
+                           i32 width, i32 height, i32 border, u32 format,
+                           u32 typ, void *pixels);
+extern "C" fn glTexParameteri(u32 target, u32 pname, i32 value);
+extern "C" fn glGenFramebuffers(u32 n, u32 *framebuffers);
+extern "C" fn glBindFramebuffer(u32 target, u32 framebuffer);
+extern "C" fn glDeleteFramebuffers(u32 n, u32 *framebuffers);
+extern "C" fn glFramebufferTexture2D(u32 target, u32 attachment, u32 textarget,
+                                     u32 texture, i32 level);
+extern "C" fn glCheckFramebufferStatus(u32 target) -> u32;
 
 fn load() -> int {
   return nitid_glad_load();
@@ -134,4 +151,64 @@ fn delete_program(u32 program) {
 fn read_pixels(i32 x, i32 y, i32 width, i32 height,
                u32 format, u32 typ, void *pixels) {
   glReadPixels(x, y, width, height, format, typ, pixels);
+}
+
+fn delete_buffers(u32 n, u32 *buffers) {
+  glDeleteBuffers(n, buffers);
+}
+
+fn gen_vertex_arrays(u32 n, u32 *arrays) {
+  glGenVertexArrays(n, arrays);
+}
+
+fn bind_vertex_array(u32 array) {
+  glBindVertexArray(array);
+}
+
+fn delete_vertex_arrays(u32 n, u32 *arrays) {
+  glDeleteVertexArrays(n, arrays);
+}
+
+fn gen_textures(u32 n, u32 *textures) {
+  glGenTextures(n, textures);
+}
+
+fn bind_texture(u32 target, u32 texture) {
+  glBindTexture(target, texture);
+}
+
+fn delete_textures(u32 n, u32 *textures) {
+  glDeleteTextures(n, textures);
+}
+
+fn tex_image_2d(u32 target, i32 level, i32 internal_format,
+                i32 width, i32 height, i32 border, u32 format,
+                u32 typ, void *pixels) {
+  glTexImage2D(target, level, internal_format, width, height, border,
+               format, typ, pixels);
+}
+
+fn tex_parameter_i(u32 target, u32 pname, i32 value) {
+  glTexParameteri(target, pname, value);
+}
+
+fn gen_framebuffers(u32 n, u32 *framebuffers) {
+  glGenFramebuffers(n, framebuffers);
+}
+
+fn bind_framebuffer(u32 target, u32 framebuffer) {
+  glBindFramebuffer(target, framebuffer);
+}
+
+fn delete_framebuffers(u32 n, u32 *framebuffers) {
+  glDeleteFramebuffers(n, framebuffers);
+}
+
+fn framebuffer_texture_2d(u32 target, u32 attachment, u32 textarget,
+                          u32 texture, i32 level) {
+  glFramebufferTexture2D(target, attachment, textarget, texture, level);
+}
+
+fn check_framebuffer_status(u32 target) -> u32 {
+  return glCheckFramebufferStatus(target);
 }

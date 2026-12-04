@@ -7,6 +7,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 option(BUILD_TESTS "Build runtime tests" OFF)
 
 add_library(nitid_runtime STATIC
+    nitid/arena.c
     nitid/array.c
     nitid/string.c
     nitid/string16.c

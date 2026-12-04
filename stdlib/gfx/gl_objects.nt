@@ -1,0 +1,167 @@
+package gfx;
+
+import gl;
+
+// Thin RAII wrappers around OpenGL objects. Each one owns exactly one GL name,
+// is zeroed at declaration (the compiler zero-initialises locals with a `drop`
+// method), and deletes that name on scope exit. `raw()` keeps the escape hatch
+// open: mix wrappers and raw `gl.*` calls freely.
+//
+// Handles are plain integers in GL, so `drop` is idempotent: deleting an
+// already-deleted wrapper is a no-op.
+
+struct Buffer {
+  handle: u32;
+  target: u32;
+}
+
+impl Buffer {
+  fn create(u32 target) {
+    self.target = target;
+    self.handle = 0;
+    gl.gen_buffers(1, &self.handle);
+  }
+
+  fn bind() {
+    gl.bind_buffer(self.target, self.handle);
+  }
+
+  fn upload(u64 size, void *data, u32 usage) {
+    gl.buffer_data(self.target, size, data, usage);
+  }
+
+  fn is_valid() -> bool {
+    return self.handle != 0;
+  }
+
+  fn raw() -> u32 {
+    return self.handle;
+  }
+
+  fn drop {
+    if (self.handle != 0) {
+      gl.delete_buffers(1, &self.handle);
+      self.handle = 0;
+    }
+  }
+}
+
+struct VertexArray {
+  handle: u32;
+}
+
+impl VertexArray {
+  fn create() {
+    self.handle = 0;
+    gl.gen_vertex_arrays(1, &self.handle);
+  }
+
+  fn bind() {
+    gl.bind_vertex_array(self.handle);
+  }
+
+  fn is_valid() -> bool {
+    return self.handle != 0;
+  }
+
+  fn raw() -> u32 {
+    return self.handle;
+  }
+
+  fn drop {
+    if (self.handle != 0) {
+      gl.delete_vertex_arrays(1, &self.handle);
+      self.handle = 0;
+    }
+  }
+}
+
+struct GLTexture {
+  handle: u32;
+  target: u32;
+}
+
+impl GLTexture {
+  fn create(u32 target) {
+    self.target = target;
+    self.handle = 0;
+    gl.gen_textures(1, &self.handle);
+  }
+
+  fn bind() {
+    gl.bind_texture(self.target, self.handle);
+  }
+
+  // GL_RGBA8 / GL_RGBA / GL_UNSIGNED_BYTE; `pixels` may be nil to allocate
+  // storage for a later render target.
+  fn upload_rgba(i32 width, i32 height, void *pixels) {
+    gl.tex_image_2d(self.target, 0, 0x8058, width, height, 0,
+                    0x1908, 0x1401, pixels);
+  }
+
+  fn set_linear() {
+    gl.tex_parameter_i(self.target, 0x2801, 0x2601); // MIN_FILTER, LINEAR
+    gl.tex_parameter_i(self.target, 0x2800, 0x2601); // MAG_FILTER, LINEAR
+  }
+
+  fn set_nearest() {
+    gl.tex_parameter_i(self.target, 0x2801, 0x2600); // MIN_FILTER, NEAREST
+    gl.tex_parameter_i(self.target, 0x2800, 0x2600); // MAG_FILTER, NEAREST
+  }
+
+  fn is_valid() -> bool {
+    return self.handle != 0;
+  }
+
+  fn raw() -> u32 {
+    return self.handle;
+  }
+
+  fn drop {
+    if (self.handle != 0) {
+      gl.delete_textures(1, &self.handle);
+      self.handle = 0;
+    }
+  }
+}
+
+struct Framebuffer {
+  handle: u32;
+  target: u32;
+}
+
+impl Framebuffer {
+  fn create() {
+    self.target = 0x8D40; // GL_FRAMEBUFFER
+    self.handle = 0;
+    gl.gen_framebuffers(1, &self.handle);
+  }
+
+  fn bind() {
+    gl.bind_framebuffer(self.target, self.handle);
+  }
+
+  fn attach_color(GLTexture texture) {
+    gl.framebuffer_texture_2d(self.target, 0x8CE0, texture.target,
+                              texture.handle, 0);
+  }
+
+  fn is_complete() -> bool {
+    return gl.check_framebuffer_status(self.target) == 0x8CD5;
+  }
+
+  fn is_valid() -> bool {
+    return self.handle != 0;
+  }
+
+  fn raw() -> u32 {
+    return self.handle;
+  }
+
+  fn drop {
+    if (self.handle != 0) {
+      gl.delete_framebuffers(1, &self.handle);
+      self.handle = 0;
+    }
+  }
+}

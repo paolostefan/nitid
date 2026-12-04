@@ -216,4 +216,18 @@ impl Canvas {
     }
     return true;
   }
+
+  fn raw_window() -> void * {
+    return self.window;
+  }
+
+  fn raw_renderer() -> void * {
+    return self.renderer;
+  }
+
+  // Called automatically when a `gfx.Canvas` local leaves its block.
+  // `shutdown` is idempotent, so an explicit call before scope exit is fine.
+  fn drop {
+    self.shutdown();
+  }
 }

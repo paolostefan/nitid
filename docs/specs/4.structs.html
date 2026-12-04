@@ -35,7 +35,7 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-ba686f14.js";
+            window.path_to_searchindex_js = "../searchindex-1a475807.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-b8c01391.js"></script>
@@ -308,6 +308,9 @@ equivalent” form of scoped cleanup: there is no separate <code>scope</code> ke
 <p>Rules:</p>
 <ul>
 <li>Destructors run in <strong>reverse declaration order</strong> within a scope, and inner scopes run before outer scopes.</li>
+<li>A local whose type declares <code>drop</code> is <strong>zero-initialised</strong> at its declaration. A destructor therefore always runs
+against a known state, even when the constructor (<code>init</code>, <code>load</code>, <code>open</code>, …) failed before setting every field.
+Write <code>drop</code> so it tolerates zeroed fields, and keep it idempotent if you also call the explicit cleanup method.</li>
 <li>A <code>return</code> runs the destructors of every active local scope before leaving the function. A returned value is copied
 to a temporary first, so it survives the cleanup.</li>
 <li><code>break</code> and <code>continue</code> run the destructors of scopes opened inside the loop body only.</li>

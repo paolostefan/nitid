@@ -87,6 +87,8 @@ printf("area: %f\n", c.area());
 - **UTF-8 strings by default** — concatenation, comparison, code-point indexing, `string16`/`string32` for the rest.
 - **Arrays that know their size** — fixed and dynamic, negative indexing, bounds-checked runtime helpers.
 - **Structs, enums, methods** — `impl`, `self`, C-ABI field order, `packed` and `align(N)`.
+- **Deterministic cleanup** — `impl T { fn drop { … } }` runs at scope exit, in reverse declaration order. The bundled
+  `gfx` types own their SDL/GL handles, and `gfx.Arena` reclaims per-frame allocations with one `reset()`.
 - **Explicit pointers** — `T *`, `mut T *`; dereference and FFI live behind `unsafe`.
 - **Multiple return values** — `a, b := f()`.
 - **C interop** — `extern "C"` declarations and `link_lib`, used by the SDL3 and OpenGL examples.
@@ -102,7 +104,7 @@ See the [roadmap](https://paolostefan.github.io/nitid/ROADMAP.html) for what is 
 | [`examples/hello.nt`](examples/hello.nt) | top-level `main`, loops, `printf` |
 | [`examples/fire.nt`](examples/fire.nt) | CPU fire through `gfx.Canvas`, LCG noise, SDL3 streaming texture |
 | [`examples/gfx_input.nt`](examples/gfx_input.nt) | `fill`, `fill_rect`, `blit`, keyboard, mouse and vsync |
-| [`examples/gl_triangle.nt`](examples/gl_triangle.nt) | OpenGL 2.1, shaders loaded from files, vsync, mouse uniform |
+| [`examples/gl_triangle.nt`](examples/gl_triangle.nt) | OpenGL 2.1, shaders loaded from files, vsync, mouse uniform, RAII `drop` |
 
 ```bash
 cargo run -- examples/fire.nt --run          # SDL3 needed

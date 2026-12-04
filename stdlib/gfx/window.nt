@@ -60,4 +60,10 @@ impl Window {
   fn set_swap_interval(int interval) -> bool {
     return SDL_GL_SetSwapInterval(interval);
   }
+
+  // Called automatically when a `gfx.Window` local leaves its block.
+  // `close` is idempotent, so an explicit call before `sdl.quit()` is fine.
+  fn drop {
+    self.close();
+  }
 }

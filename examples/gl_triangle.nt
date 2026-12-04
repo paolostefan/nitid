@@ -4,37 +4,32 @@
 //
 // SDL3 creates the window and the OpenGL context, the runtime's glad shim
 // loads the entry points, and the bundled `gl` / `gfx` packages wrap them.
+//
+// Resource handling is RAII: `gfx.Window`, `gfx.Shader` and `gfx.Buffer` run
+// their `drop` method when `run()` returns, in reverse declaration order, so
+// the GL objects go before the context and the window. No manual cleanup, and
+// the early returns below leak nothing.
 
 import sdl;
 import gl;
 import gfx;
 
-fn main() -> int {
-  if (!sdl.init(0x20)) { // SDL_INIT_VIDEO
-    printf("SDL_Init failed: %s\n", sdl.get_error());
-    return 1;
-  }
-
+fn run() -> int {
   gfx.Window window;
   window.open("Nitid GL triangle", 800, 600, 0x00000002); // SDL_WINDOW_OPENGL
   if (!window.is_open()) {
     printf("Window creation failed: %s\n", sdl.get_error());
-    sdl.quit();
     return 1;
   }
 
   void *context = window.create_gl_context();
   if (context == nil) {
     printf("GL context creation failed: %s\n", sdl.get_error());
-    window.close();
-    sdl.quit();
     return 1;
   }
 
   if (gl.load() == 0) {
     printf("glad load failed\n");
-    window.close();
-    sdl.quit();
     return 1;
   }
 
@@ -44,8 +39,6 @@ fn main() -> int {
   if (!shader.load("examples/shaders/triangle.vert",
                    "examples/shaders/triangle.frag")) {
     printf("Shader load failed\n");
-    window.close();
-    sdl.quit();
     return 1;
   }
   shader.use();
@@ -57,10 +50,10 @@ fn main() -> int {
      0.0,  0.9,  0.0, 0.0, 1.0    // top, blue
   };
 
-  u32 vbo = 0;
-  gl.gen_buffers(1, &vbo);
-  gl.bind_buffer(0x8892, vbo); // GL_ARRAY_BUFFER
-  gl.buffer_data(0x8892, 15 * 4, &vertices, 0x88E4); // GL_STATIC_DRAW
+  gfx.Buffer vbo;
+  vbo.create(0x8892); // GL_ARRAY_BUFFER
+  vbo.bind();
+  vbo.upload(15 * 4, &vertices, 0x88E4); // GL_STATIC_DRAW
 
   gl.enable_vertex_attrib_array(0); // pos
   gl.vertex_attrib_offset(0, 2, 0x1406, 0, 5 * 4, 0); // GL_FLOAT, stride=5*4, offset 0
@@ -99,8 +92,17 @@ fn main() -> int {
     window.swap();
   }
 
-  shader.destroy();
-  window.close();
-  sdl.quit();
   return 0;
+}
+
+fn main() -> int {
+  if (!sdl.init(0x20)) { // SDL_INIT_VIDEO
+    printf("SDL_Init failed: %s\n", sdl.get_error());
+    return 1;
+  }
+
+  // `run()` owns every graphics object; its drops finish before `sdl.quit()`.
+  int code = run();
+  sdl.quit();
+  return code;
 }

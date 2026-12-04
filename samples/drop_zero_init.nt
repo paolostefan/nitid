@@ -1,0 +1,38 @@
+// Locals whose struct declares `drop` are zero-initialised, so a destructor can
+// safely run after a constructor failed half-way through. `Guard failed;`
+// starts with handle == 0; `drop` sees that and does nothing.
+struct Guard {
+  handle: i32;
+}
+
+impl Guard {
+  fn open(i32 id) -> bool {
+    self.handle = id;
+    return id != 0;
+  }
+
+  fn is_open() -> bool {
+    return self.handle != 0;
+  }
+
+  fn drop {
+    if (self.handle != 0) {
+      printf("release %d\n", self.handle);
+    }
+  }
+}
+
+fn main {
+  Guard failed;
+  failed.open(0);
+  if (!failed.is_open()) {
+    printf("open failed, nothing to release\n");
+  }
+
+  Guard live;
+  live.open(7);
+  if (live.is_open()) {
+    printf("guard is live\n");
+  }
+  // `live.drop()` then `failed.drop()` run here.
+}

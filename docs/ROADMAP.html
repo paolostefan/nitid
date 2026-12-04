@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ba686f14.js";
+            window.path_to_searchindex_js = "searchindex-1a475807.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-b8c01391.js"></script>
@@ -350,11 +350,11 @@ generics/traits, package manager, auto-bindgen.</p>
 <tr><th>ID</th><th>Feature</th><th>What’s involved</th></tr>
 </thead>
 <tbody>
-<tr><td>MEM-1</td><td>Scoped allocation / RAII</td><td>Done: <code>impl T { fn drop { ... } }</code> runs at block exit in reverse declaration order; <code>return</code>, <code>break</code> and <code>continue</code> clean up the scopes they leave. Locals only — parameters, <code>self</code>, loop element copies and C-style <code>for</code> initializers are not dropped. No <code>scope</code> keyword; arenas remain deferred.</td></tr>
+<tr><td>MEM-1</td><td>Scoped allocation / RAII</td><td>Done: <code>impl T { fn drop { ... } }</code> runs at block exit in reverse declaration order; <code>return</code>, <code>break</code> and <code>continue</code> clean up the scopes they leave. Locals only — parameters, <code>self</code>, loop element copies and C-style <code>for</code> initializers are not dropped. No <code>scope</code> keyword; the frame arena arrives with MEM-5 (<code>gfx.Arena</code>).</td></tr>
 <tr><td>MEM-2</td><td>Safe reference types</td><td><code>ref T</code> (or <code>&amp;T</code> / <code>&amp;mut T</code> spelling TBD); borrow regions or ref-count as designed; checked deref where applicable.</td></tr>
 <tr><td>MEM-3</td><td>Null prevention</td><td><code>T?</code> / Option—no deref without check (or <code>match</code> when available).</td></tr>
 <tr><td>MEM-4</td><td>Buffer overflow checks</td><td>All <code>a[i]</code> (and string index) through bounds checks; panic on violation.</td></tr>
-<tr><td>MEM-5</td><td>Graphics upgrade</td><td><code>Window</code>, <code>Shader</code>, <code>Texture</code>, GL objects with <code>drop</code>; frame arenas for per-frame data; keep unsafe escape hatches.</td></tr>
+<tr><td>MEM-5</td><td>Graphics upgrade</td><td>Done: <code>gfx.Window</code>, <code>gfx.Canvas</code>, <code>gfx.Shader</code>, <code>gfx.Texture</code>, <code>gfx.Buffer</code>, <code>gfx.VertexArray</code>, <code>gfx.GLTexture</code> and <code>gfx.Framebuffer</code> own their handle and delete it from <code>drop</code>; locals with a destructor are zero-initialised, so a failed constructor is safe. <code>gfx.Arena</code> is a chunked frame arena (<code>init</code> / <code>alloc</code> / <code>reset</code>) that reclaims per-frame memory in one call. <code>.raw()</code> / <code>raw()</code> accessors and the raw <code>sdl.*</code> / <code>gl.*</code> packages stay available.</td></tr>
 </tbody>
 </table>
 </div>
@@ -462,7 +462,9 @@ channels, mutex, …). Graphics stays <strong>out</strong> of the core runtime: 
 <li><strong>GL loading strategy — decided in 0.2.6:</strong> vendored glad 2.0.8 (compatibility profile 2.1) under
 <code>runtime/3rd_party/glad/</code> plus the callable shim <code>runtime/nitid/gl_shim.c</code>, both copied into every build. Programs
 declare SDL3 entry points with <code>extern "C"</code>. The earlier “SDL2 first, SDL3 later” plan is superseded: SDL3 is the
-FFI target. Bundled <code>sdl</code> / <code>gl</code> wrappers landed in <code>0.2.7</code>.</li>
+FFI target. Bundled <code>sdl</code> / <code>gl</code> wrappers landed in <code>0.2.7</code>. GL 3.0 objects (vertex arrays, framebuffers) are not in
+the 2.1 glad table, so the shim loads those entry points directly with <code>SDL_GL_GetProcAddress</code> (ARB/EXT fallbacks)
+and no-ops when the context does not expose them.</li>
 <li><strong>Unsafe model</strong> — narrow and explicit: pointer deref, FFI calls, and aliasing tricks require <code>unsafe</code>; safe wrappers
 live in the bundled <code>gfx</code> package (<code>stdlib/gfx/</code>), with <code>samples/package/v0.2.10-gfx/</code> kept as the historical
 sketch.</li>

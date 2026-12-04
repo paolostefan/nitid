@@ -1,10 +1,53 @@
 #include <glad/gl.h>
 #include <SDL3/SDL.h>
 
+// The vendored glad build targets the compatibility profile 2.1, so vertex
+// array objects and framebuffer objects (GL 3.0) are not in its table. Load
+// those entry points directly from the driver, with the ARB/EXT spellings as
+// fallbacks for 2.1 contexts that expose the extensions.
+typedef void (*NitidGenVertexArrays)(GLsizei, GLuint *);
+typedef void (*NitidBindVertexArray)(GLuint);
+typedef void (*NitidDeleteVertexArrays)(GLsizei, const GLuint *);
+typedef void (*NitidGenFramebuffers)(GLsizei, GLuint *);
+typedef void (*NitidBindFramebuffer)(GLenum, GLuint);
+typedef void (*NitidDeleteFramebuffers)(GLsizei, const GLuint *);
+typedef void (*NitidFramebufferTexture2D)(GLenum, GLenum, GLenum, GLuint, GLint);
+typedef GLenum (*NitidCheckFramebufferStatus)(GLenum);
+
+static NitidGenVertexArrays nitid_glGenVertexArrays = NULL;
+static NitidBindVertexArray nitid_glBindVertexArray = NULL;
+static NitidDeleteVertexArrays nitid_glDeleteVertexArrays = NULL;
+static NitidGenFramebuffers nitid_glGenFramebuffers = NULL;
+static NitidBindFramebuffer nitid_glBindFramebuffer = NULL;
+static NitidDeleteFramebuffers nitid_glDeleteFramebuffers = NULL;
+static NitidFramebufferTexture2D nitid_glFramebufferTexture2D = NULL;
+static NitidCheckFramebufferStatus nitid_glCheckFramebufferStatus = NULL;
+
+static void *nitid_gl_proc(const char *core, const char *fallback) {
+    void *p = (void *)SDL_GL_GetProcAddress(core);
+    if (!p && fallback) {
+        p = (void *)SDL_GL_GetProcAddress(fallback);
+    }
+    return p;
+}
+
+static void nitid_load_gl30(void) {
+    nitid_glGenVertexArrays = (NitidGenVertexArrays)nitid_gl_proc("glGenVertexArrays", NULL);
+    nitid_glBindVertexArray = (NitidBindVertexArray)nitid_gl_proc("glBindVertexArray", NULL);
+    nitid_glDeleteVertexArrays = (NitidDeleteVertexArrays)nitid_gl_proc("glDeleteVertexArrays", NULL);
+    nitid_glGenFramebuffers = (NitidGenFramebuffers)nitid_gl_proc("glGenFramebuffers", "glGenFramebuffersEXT");
+    nitid_glBindFramebuffer = (NitidBindFramebuffer)nitid_gl_proc("glBindFramebuffer", "glBindFramebufferEXT");
+    nitid_glDeleteFramebuffers = (NitidDeleteFramebuffers)nitid_gl_proc("glDeleteFramebuffers", "glDeleteFramebuffersEXT");
+    nitid_glFramebufferTexture2D = (NitidFramebufferTexture2D)nitid_gl_proc("glFramebufferTexture2D", "glFramebufferTexture2DEXT");
+    nitid_glCheckFramebufferStatus = (NitidCheckFramebufferStatus)nitid_gl_proc("glCheckFramebufferStatus", "glCheckFramebufferStatusEXT");
+}
+
 // SDL_GL_GetProcAddress is a void* (*)(const char*); GLADloadfunc is the same
 // shape under another name. This cast is the one Nitid cannot spell.
 int nitid_glad_load(void) {
-    return gladLoadGL((GLADloadfunc) SDL_GL_GetProcAddress);
+    int ok = gladLoadGL((GLADloadfunc) SDL_GL_GetProcAddress);
+    nitid_load_gl30();
+    return ok;
 }
 
 // The macro is not a symbol. Undefine it, then define a real callable one.
@@ -119,6 +162,85 @@ void glEnableVertexAttribArray(GLuint index) { glad_glEnableVertexAttribArray(in
 void glReadPixels(GLint x, GLint y, GLsizei width, GLsizei height,
                   GLenum format, GLenum type, void *pixels) {
   glad_glReadPixels(x, y, width, height, format, type, pixels);
+}
+
+#undef glDeleteBuffers
+void glDeleteBuffers(GLsizei n, const GLuint *buffers) {
+  glad_glDeleteBuffers(n, buffers);
+}
+
+#undef glGenVertexArrays
+void glGenVertexArrays(GLsizei n, GLuint *arrays) {
+  if (nitid_glGenVertexArrays) nitid_glGenVertexArrays(n, arrays);
+}
+
+#undef glBindVertexArray
+void glBindVertexArray(GLuint array) {
+  if (nitid_glBindVertexArray) nitid_glBindVertexArray(array);
+}
+
+#undef glDeleteVertexArrays
+void glDeleteVertexArrays(GLsizei n, const GLuint *arrays) {
+  if (nitid_glDeleteVertexArrays) nitid_glDeleteVertexArrays(n, arrays);
+}
+
+#undef glGenTextures
+void glGenTextures(GLsizei n, GLuint *textures) {
+  glad_glGenTextures(n, textures);
+}
+
+#undef glBindTexture
+void glBindTexture(GLenum target, GLuint texture) {
+  glad_glBindTexture(target, texture);
+}
+
+#undef glDeleteTextures
+void glDeleteTextures(GLsizei n, const GLuint *textures) {
+  glad_glDeleteTextures(n, textures);
+}
+
+#undef glTexImage2D
+void glTexImage2D(GLenum target, GLint level, GLint internalformat,
+                  GLsizei width, GLsizei height, GLint border, GLenum format,
+                  GLenum type, const void *pixels) {
+  glad_glTexImage2D(target, level, internalformat, width, height, border,
+                    format, type, pixels);
+}
+
+#undef glTexParameteri
+void glTexParameteri(GLenum target, GLenum pname, GLint param) {
+  glad_glTexParameteri(target, pname, param);
+}
+
+#undef glGenFramebuffers
+void glGenFramebuffers(GLsizei n, GLuint *framebuffers) {
+  if (nitid_glGenFramebuffers) nitid_glGenFramebuffers(n, framebuffers);
+}
+
+#undef glBindFramebuffer
+void glBindFramebuffer(GLenum target, GLuint framebuffer) {
+  if (nitid_glBindFramebuffer) nitid_glBindFramebuffer(target, framebuffer);
+}
+
+#undef glDeleteFramebuffers
+void glDeleteFramebuffers(GLsizei n, const GLuint *framebuffers) {
+  if (nitid_glDeleteFramebuffers) nitid_glDeleteFramebuffers(n, framebuffers);
+}
+
+#undef glFramebufferTexture2D
+void glFramebufferTexture2D(GLenum target, GLenum attachment,
+                            GLenum textarget, GLuint texture, GLint level) {
+  if (nitid_glFramebufferTexture2D) {
+    nitid_glFramebufferTexture2D(target, attachment, textarget, texture, level);
+  }
+}
+
+#undef glCheckFramebufferStatus
+GLenum glCheckFramebufferStatus(GLenum target) {
+  if (nitid_glCheckFramebufferStatus) {
+    return nitid_glCheckFramebufferStatus(target);
+  }
+  return 0;
 }
 
 // glShaderSource takes const char ** - Nitid can't spell that yet

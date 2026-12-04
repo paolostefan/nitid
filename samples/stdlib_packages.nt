@@ -10,6 +10,7 @@ sdl.SdlEvent event = sdl.SdlEvent{ type_field: 0, reserved: 0, timestamp: 0, pad
 gfx.Canvas canvas;
 gfx.Window window;
 gfx.Shader shader = gfx.Shader{ program: 0 };
+gfx.Arena arena;
 
 printf("bundled stdlib smoke\n");
 
@@ -17,13 +18,39 @@ if (sdl.poll_event(&event)) {
   printf("event type: %u\n", sdl.event_type(&event));
 }
 
-gl.load();
+if (gl.load() != 0) {
+  gfx.Buffer buffer;
+  buffer.create(0x8892); // GL_ARRAY_BUFFER
+  gfx.VertexArray vao;
+  vao.create();
+  gfx.GLTexture texture;
+  texture.create(0x0DE1); // GL_TEXTURE_2D
+  gfx.Framebuffer target;
+  target.create();
+  printf("buffer: %u, vao: %u, texture: %u, fbo: %u\n",
+         buffer.raw(), vao.raw(), texture.raw(), target.raw());
+}
+
+if (arena.init(1024)) {
+  void *scratch = arena.alloc(256, 16);
+  if (scratch != nil) {
+    printf("arena scratch allocated\n");
+  }
+  arena.reset();
+}
 
 if (canvas.init(64, 64)) {
   canvas.fill(0xFF102030);
   canvas.fill_rect(8, 8, 16, 16, 0xFFFF0000);
   canvas.set_pixel(1, 1, 0xFFFFFFFF);
   printf("pixel: %u\n", canvas.get_pixel(1, 1));
+
+  gfx.Texture frame;
+  if (frame.create(canvas.raw_renderer(), 0x16362004, 2, 64, 64)) {
+    frame.update(canvas.framebuffer, 64 * 4);
+    frame.draw();
+  }
+
   canvas.present();
   canvas.shutdown();
 }

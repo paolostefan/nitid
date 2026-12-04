@@ -3,6 +3,7 @@
 TEST_GLOBALS
 
 void register_array_tests(void);
+void register_arena_tests(void);
 void register_string_tests(void);
 void register_string16_tests(void);
 void register_string32_tests(void);
@@ -13,6 +14,9 @@ int main(void) {
 
     printf("[nitid_array]\n");
     register_array_tests();
+
+    printf("\n[nitid_arena]\n");
+    register_arena_tests();
 
     printf("\n[nitid_string]\n");
     register_string_tests();

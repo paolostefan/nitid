@@ -72,6 +72,6 @@ fn main() -> int {
     canvas.present();
   }
 
-  canvas.shutdown();
+  // `canvas.drop()` runs here and releases the window, renderer and texture.
   return 0;
 }

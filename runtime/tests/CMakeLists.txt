@@ -7,6 +7,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 add_executable(nitid_runtime_tests
     test_main.c
     test_nitid_array.c
+    test_nitid_arena.c
     test_nitid_string.c
     test_nitid_string16.c
     test_nitid_string32.c

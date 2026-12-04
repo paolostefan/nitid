@@ -99,4 +99,10 @@ impl Shader {
       self.program = 0;
     }
   }
+
+  // Called automatically when a `gfx.Shader` local leaves its block.
+  // `destroy` is idempotent, so an explicit call is fine too.
+  fn drop {
+    self.destroy();
+  }
 }

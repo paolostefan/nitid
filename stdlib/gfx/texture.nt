@@ -1,0 +1,61 @@
+package gfx;
+
+link_lib "SDL3";
+
+// Owned SDL renderer texture. Pair it with a `gfx.Canvas` renderer:
+//
+//   gfx.Texture target;
+//   target.create(canvas.raw_renderer(), 0x16362004, 2, 320, 240);
+//   target.update(pixels, 320 * 4);
+//   // target.drop() runs at scope exit
+//
+// `raw()` exposes the SDL_Texture pointer for code that still calls SDL
+// directly.
+
+extern "C" fn SDL_CreateTexture(void *renderer, u32 format, int access,
+                                int w, int h) -> void *;
+extern "C" fn SDL_DestroyTexture(void *texture);
+extern "C" fn SDL_UpdateTexture(void *texture, void *rect, void *pixels,
+                                int pitch);
+extern "C" fn SDL_RenderTexture(void *renderer, void *texture,
+                                void *src_rect, void *dst_rect) -> bool;
+
+struct Texture {
+  renderer: void *;
+  raw_tex: void *;
+  width: i32;
+  height: i32;
+}
+
+impl Texture {
+  fn create(void *renderer, u32 format, int access, int w, int h) -> bool {
+    self.renderer = renderer;
+    self.width = w;
+    self.height = h;
+    self.raw_tex = SDL_CreateTexture(renderer, format, access, w, h);
+    return self.raw_tex != nil;
+  }
+
+  fn update(void *pixels, int pitch) {
+    SDL_UpdateTexture(self.raw_tex, nil, pixels, pitch);
+  }
+
+  fn draw() -> bool {
+    return SDL_RenderTexture(self.renderer, self.raw_tex, nil, nil);
+  }
+
+  fn is_valid() -> bool {
+    return self.raw_tex != nil;
+  }
+
+  fn raw() -> void * {
+    return self.raw_tex;
+  }
+
+  fn drop {
+    if (self.raw_tex != nil) {
+      SDL_DestroyTexture(self.raw_tex);
+      self.raw_tex = nil;
+    }
+  }
+}
