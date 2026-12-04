@@ -25,6 +25,8 @@ extern "C" fn glGetProgramInfoLog(u32 program, int buf_size, i32 *length, u8 *lo
 extern "C" fn glUseProgram(u32 program);
 extern "C" fn glGetUniformLocation(u32 program, u8 *name) -> int;
 extern "C" fn glUniform1f(int location, f32 value);
+extern "C" fn glUniform1i(int location, i32 value);
+extern "C" fn glUniform2f(int location, f32 x, f32 y);
 extern "C" fn glDeleteShader(u32 shader);
 extern "C" fn glDeleteProgram(u32 program);
 extern "C" fn glReadPixels(i32 x, i32 y, i32 width, i32 height,
@@ -138,6 +140,14 @@ fn get_uniform_location(u32 program, u8 *name) -> int {
 
 fn uniform1f(int location, f32 value) {
   glUniform1f(location, value);
+}
+
+fn uniform1i(int location, i32 value) {
+  glUniform1i(location, value);
+}
+
+fn uniform2f(int location, f32 x, f32 y) {
+  glUniform2f(location, x, y);
 }
 
 fn delete_shader(u32 shader) {

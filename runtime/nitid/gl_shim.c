@@ -155,6 +155,14 @@ GLint glGetUniformLocation(GLuint program, const GLchar *name) {
 #undef glUniform1f
 void glUniform1f(GLint location, GLfloat v0) { glad_glUniform1f(location, v0); }
 
+#undef glUniform1i
+void glUniform1i(GLint location, GLint v0) { glad_glUniform1i(location, v0); }
+
+#undef glUniform2f
+void glUniform2f(GLint location, GLfloat v0, GLfloat v1) {
+  glad_glUniform2f(location, v0, v1);
+}
+
 #undef glEnableVertexAttribArray
 void glEnableVertexAttribArray(GLuint index) { glad_glEnableVertexAttribArray(index); }
 

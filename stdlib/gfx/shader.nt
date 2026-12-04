@@ -93,6 +93,14 @@ impl Shader {
     gl.uniform1f(location, value);
   }
 
+  fn uniform1i(int location, i32 value) {
+    gl.uniform1i(location, value);
+  }
+
+  fn uniform2f(int location, f32 x, f32 y) {
+    gl.uniform2f(location, x, y);
+  }
+
   fn destroy() {
     if (self.program != 0) {
       gl.delete_program(self.program);
